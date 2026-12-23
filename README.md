@@ -20,6 +20,7 @@ trabalha na própria pasta, com a própria conversa, e eles podem conversar entr
 - **Voz nos dois sentidos, em português:** você fala, o agente responde em voz alta.
 - **Agentes que conversam entre si:** o Jurídico pode consultar o Desenvolvedor e usar a resposta.
 - **Aprovação na tela:** você permite ou nega o que o agente quer fazer.
+- **Imagens na conversa:** o agente mostra prints das telas que cria ou verifica (opcional, gasta mais tokens).
 - **Anexos, fila de mensagens, texto ao vivo** e perguntas paralelas com `/btw`.
 - **Conversas preservadas:** dá para continuar as que você já tem no Claude Code.
 
@@ -85,7 +86,17 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 | Interromper | **Parar**. A fila fica pausada até o próximo envio |
 | Perguntar sem interromper | `/btw qual arquivo você está alterando?` |
 | Começar do zero | **Recomeçar**. A conversa anterior fica guardada em **⚙ Agente** |
-| Mudar voz, cores e avisos | **🎨 Ajustes** |
+| Ver as telas que o agente cria ou verifica | Ligue **🎨 Ajustes → Mostrar imagens na conversa**. Gasta mais tokens |
+| Ampliar uma imagem | Clique nela |
+| Ouvir de novo ou copiar | **Ouvir** e **Copiar resposta**, em cada resposta. Tabelas têm **Copiar tabela**, para colar em planilhas |
+| Mudar ícone, cor, modelo, voz ou pasta de um agente | **⚙ Agente** |
+| Tirar um agente da lista | **⚙ Agente → Arquivar** (dá para desfazer) ou **Excluir**. A pasta e a conversa não são apagadas |
+
+**Em 🎨 Ajustes** você escolhe:
+- **Voz:** voz padrão, velocidade, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
+- **Avisos:** voz, som ou nada quando outro agente termina.
+- **Imagens:** se os agentes mostram prints na conversa.
+- **Aparência:** 7 temas prontos, cores, contraste, tamanho da letra e imagem de fundo.
 
 **Na lateral:** círculo girando, trabalhando; ponto azul, terminou; ponto laranja, esperando você; ponto vermelho, erro.
 
@@ -126,7 +137,7 @@ No Automático, quem julga o que é arriscado é o próprio agente. Para trabalh
 
 | Dado | Onde fica |
 |---|---|
-| Lista de agentes, anexos e log | `~/.central-de-agentes/` |
+| Lista de agentes, anexos, imagens mostradas e log | `~/.central-de-agentes/` |
 | Conversas (gravadas pelo Claude Code) | `~/.claude/projects/` |
 | Modelos de voz e ambiente Python | `~/.voz-local-models/` e `~/.voz-local-venv/` |
 
