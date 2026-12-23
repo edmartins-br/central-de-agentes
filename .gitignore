@@ -1,0 +1,6 @@
+__pycache__/
+anterior/
+.claude/
+agentes.json
+anexos/
+*.log
