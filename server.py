@@ -242,6 +242,20 @@ def set_settings(d):
     return dict(SETTINGS)
 
 
+STOP = {"server": None, "again": False}            # again: ligar de novo depois de desligar
+
+
+def restart(d):
+    """Desliga e liga de novo, como o icone faria. Com agente trabalhando, so com force."""
+    with LOCK:
+        busy = [a["name"] for a in AGENTS if rt(a["id"])["busy"]]
+        if busy and d.get("force") is not True:
+            raise ApiError(409, "Há agente trabalhando: " + ", ".join(busy) + ".")
+        STOP["again"] = True
+    threading.Timer(0.3, STOP["server"].shutdown).start()     # da tempo de a resposta chegar a pagina
+    return {}
+
+
 def image_kind(data):
     """Tipo pelo conteudo do arquivo, nunca pelo nome. SVG fica de fora por poder conter codigo."""
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -1201,7 +1215,7 @@ def preload():
 
 # ---------------------------------------------------------------- http
 ROUTES = {"/poll": poll, "/chat": start_chat, "/stop": stop_chat, "/answer": answer, "/btw": start_btw,
-          "/unqueue": unqueue, "/settings": set_settings, "/reset": reset_agent, "/agent/save": save_agent,
+          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/reset": reset_agent, "/agent/save": save_agent,
           "/agent/patch": patch_agent, "/agent/order": order_agents, "/agent/delete": delete_agent,
           "/folders": lambda d: {"folders": known_folders(), "home": str(HOME)},
           "/browse": lambda d: browse(d.get("path"))}
@@ -1304,6 +1318,7 @@ def main():
     except OSError:
         print(f"Porta {PORT} ja em uso (o servidor provavelmente ja esta rodando).")
         sys.exit(0)
+    STOP["server"] = srv
     load_settings()
     load_agents()
     PID_FILE.write_text(str(os.getpid()))
@@ -1319,8 +1334,20 @@ def main():
         r["stopped"] = True
         for p in (r["proc"], *r["btw"].values()):
             kill_group(p)
+            try:
+                if p and STOP["again"]:
+                    p.wait(5)
+            except subprocess.TimeoutExpired:
+                kill_group(p, True)
     PID_FILE.unlink(missing_ok=True)
     sys.stdout.flush()
+    if STOP["again"]:
+        srv.server_close()                        # libera a porta para o proximo
+        cmd = [sys.executable, *sys.orig_argv[1:]]
+        if WINDOWS:
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=sys.stdout, stderr=sys.stderr, **NEW_GROUP)
+        else:
+            os.execv(cmd[0], cmd)                 # mesmo processo: no WSL, a janela que segura o Linux continua valendo
     os._exit(0)
 
 

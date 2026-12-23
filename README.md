@@ -94,6 +94,8 @@ Fechar a janela **não** interrompe os agentes. Para desligar tudo:
 - **Windows:** no menu Iniciar, abra **Desligar Central de Agentes**.
 - **Linux:** botão direito no ícone, no menu de programas, e **Desligar o servidor**.
 
+Para só desligar e ligar de novo, use **🎨 Ajustes → Reiniciar a Central**.
+
 Ao abrir de novo, os agentes e as conversas
 continuam lá. Perdem-se a resposta em andamento, a fila e os pedidos de aprovação abertos.
 

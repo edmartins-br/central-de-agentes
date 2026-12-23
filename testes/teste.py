@@ -74,4 +74,26 @@ try:
     sys.exit("FALHOU: aceitou pedido sem token")
 except urllib.error.HTTPError as e:
     assert e.code == 403
+call("/chat", id=dev, text="FILHO")
+pid = int(wait("agente trabalhando", lambda: [e for e in events(dev, "assistant") if e["text"].startswith("filho") and not e["text"].endswith(str(pid))])[-1]["text"].split()[1])
+try:
+    call("/restart")
+    sys.exit("FALHOU: reiniciou com agente trabalhando")
+except urllib.error.HTTPError as e:
+    assert e.code == 409
+old = TOKEN
+call("/restart", force=True)
+
+
+def new_token():
+    global TOKEN
+    try:
+        TOKEN = json.loads(re.search(r"const TOKEN = (\"[^\"]+\")", urllib.request.urlopen(URL).read().decode())[1])
+    except OSError:
+        return False
+    return TOKEN != old
+
+
+wait("reinicia pela Central", new_token)
+wait("agentes continuam e nada fica para trás", lambda: info(dev)["used"] and not info(dev)["busy"] and not alive(pid))
 print("Tudo certo.")

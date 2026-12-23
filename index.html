@@ -337,6 +337,9 @@
   <label class="ctl"><span>Desfoque</span><output id="o_blur"></output><input type="range" id="th_blur" min="0" max="20"></label>
   <div class="sub">A imagem fica só no seu computador (não é enviada a ninguém).</div>
   <div class="row"><button id="th_reset">Restaurar padrão</button></div>
+  <div class="sec">Servidor</div>
+  <div class="row"><button id="restart">Reiniciar a Central</button></div>
+  <div class="sub">Use depois de atualizar ou se algo travar. Leva alguns segundos; agentes e conversas são mantidos.</div>
   <div class="sec">Sobre</div>
   <div class="sub">Central de Agentes · criado por Eduardo Machado Martins</div>
   <div class="author">
@@ -767,7 +770,7 @@ function drawModel(a) {
     const o = el('option', '', k !== a.model ? v : real ? real + (k ? '' : ' (padrão)') : a.used ? v + ' (a seguir)' : v); o.value = k; s.append(o);
   }
   s.value = a.model || '';
-  s.title = old ? 'Desligue o servidor pelo ícone e abra de novo para trocar o modelo por aqui.'
+  s.title = old ? 'Reinicie a Central em 🎨 Ajustes para trocar o modelo por aqui.'
     : (a.used ? 'Respondeu por último: ' + modelName(a.used) + '.\n' : '') + 'A troca vale só para este agente, a partir da próxima resposta. A conversa continua.';
 }
 function agentRow(a) {
@@ -834,7 +837,7 @@ async function poll() {
     if (r.status === 403) { setDraft(cur, $('input').value); location.reload(); return; }     // o servidor reiniciou: pega o token novo
     if (!r.ok) throw 0;
     const d = await r.json(); if (me !== loop) return;
-    if (!d.queue) { setStatus('Central atualizada: desligue o servidor pelo ícone e abra de novo'); return; }   // página nova, servidor antigo
+    if (!d.queue) { setStatus('Central atualizada: reinicie em 🎨 Ajustes'); return; }   // página nova, servidor antigo
     AG = d.agents; $('images').disabled = !d.settings; $('images').checked = !!d.settings?.images; document.body.classList.toggle('noimg', !d.settings?.images);
     if ($('status').textContent.match(/^(conect|servidor)/)) setStatus('pronto');
     const a = curAgent(), busy = !!a?.busy;
@@ -1183,12 +1186,20 @@ $('th_file').onchange = e => {
   img.onerror = () => { URL.revokeObjectURL(url); addNote('Não consegui abrir essa imagem.', 'err'); };
   img.src = url;
 };
+$('restart').onclick = async () => {
+  const busy = AG.filter(a => a.busy).map(a => a.name);
+  if (!confirm(busy.length ? 'Trabalhando agora: ' + busy.join(', ') + '.\nReiniciar interrompe essas respostas e apaga a fila. Reiniciar mesmo assim?' : 'Reiniciar a Central? Leva alguns segundos.')) return;
+  try { await call('/restart', { force: busy.length > 0 }); togglePanel(false); setStatus('servidor reiniciando…'); }
+  catch (e) { alert('Não reiniciou. ' + e.message); }
+};
 $('th_reset').onclick = () => { if (confirm('Voltar ao tema padrão (e remover a imagem de fundo)?')) { themeImg = ''; store.set('themeImg', ''); theme = { ...THEME_DEFAULT }; applyTheme(); syncControls(); saveTheme(); } };
 const togglePanel = on => $('themePanel').classList.toggle('open', on);
 $('themeBtn').onclick = () => togglePanel(!$('themePanel').classList.contains('open'));
 $('themeClose').onclick = () => togglePanel(false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') togglePanel(false); });
 applyTheme(); syncControls();
+$('input').value = drafts[cur] || ''; autosize();                  // texto não enviado sobrevive a recarregar a página
+addEventListener('pagehide', () => setDraft(cur, $('input').value));
 
 poll();
 </script>
