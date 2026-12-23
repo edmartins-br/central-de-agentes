@@ -9,10 +9,14 @@ permissions:
   contents: read
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-22.04, ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.sistema }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: ./linux/instalar.sh
       - name: Testar
         run: |
@@ -27,7 +31,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: pasta com espaço
       - name: Instalar
@@ -73,15 +77,19 @@ jobs:
           exit $c
 
   windows-wsl:
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [Ubuntu-24.04, Debian]
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: pasta com espaço
       - uses: Vampire/setup-wsl@v6
         with:
-          distribution: Ubuntu-24.04
+          distribution: ${{ matrix.distro }}
       - name: Instalar
         shell: cmd
         working-directory: pasta com espaço
@@ -90,11 +98,11 @@ jobs:
         shell: powershell
         working-directory: pasta com espaço
         run: |
-          wsl.exe -e bash -c 'mkdir -p /root/.local/bin "/root/pasta ção"; cp testes/falso_claude.py /root/falso_claude.py; printf "#!/bin/sh\nexec python3 /root/falso_claude.py \"\$@\"\n" > /root/.local/bin/claude; chmod +x /root/.local/bin/claude; /root/.local/bin/claude --version'
+          wsl.exe -e bash testes/preparar_wsl.sh
           powershell -NoProfile -ExecutionPolicy Bypass -File windows-wsl\abrir.ps1 -SoServidor
           if ($LASTEXITCODE) { wsl.exe -e bash -c 'cat /root/.central-de-agentes/servidor.log'; throw 'nao abriu' }
           (Invoke-WebRequest http://localhost:8771/ -UseBasicParsing).StatusCode
-          wsl.exe -e bash -c 'python3 -B testes/teste.py 8771 "/root/pasta ção"'
+          wsl.exe -e bash testes/preparar_wsl.sh testar
           if ($LASTEXITCODE) { wsl.exe -e bash -c 'cat /root/.central-de-agentes/servidor.log'; throw 'teste falhou' }
           powershell -NoProfile -ExecutionPolicy Bypass -File windows-wsl\encerrar.ps1
           Start-Sleep 2

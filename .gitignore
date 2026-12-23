@@ -45,6 +45,7 @@
 !/testes/
 /testes/*
 !/testes/teste.py
+!/testes/preparar_wsl.sh
 !/testes/teste_sem_login.py
 !/testes/falso_claude.py
 !/.github/

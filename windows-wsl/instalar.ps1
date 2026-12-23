@@ -10,11 +10,11 @@ $ErrorActionPreference = 'Continue'
 if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { Parar 'O WSL não está instalado. No PowerShell como administrador, rode:  wsl --install -d Ubuntu   Reinicie e rode isto de novo.' }
 wsl.exe -e bash -c 'exit 0' 2>$null
 if ($LASTEXITCODE -ne 0) { Parar 'Nenhum Linux com bash foi encontrado no WSL. No PowerShell como administrador, rode:  wsl --install -d Ubuntu   Reinicie, abra o Ubuntu uma vez para criar o usuário e rode isto de novo.' }
-wsl.exe -e bash -c 'command -v curl >/dev/null && python3 -c "import ensurepip"' 2>$null
+wsl.exe -e bash -c 'command -v curl >/dev/null' 2>$null
 if ($LASTEXITCODE -ne 0) {
-    if (-not $Sim -and (Read-Host 'Faltam os pacotes curl e python3-venv no Linux. Instalar agora? (S/N)') -notmatch '^[sS]') { Parar 'Instale os dois pacotes e rode de novo.' }
-    wsl.exe -u root -e bash -c 'apt-get update -q && apt-get install -y -q curl python3 python3-venv'
-    if ($LASTEXITCODE -ne 0) { Parar 'Não consegui instalar os pacotes. No Ubuntu, rode:  sudo apt install curl python3-venv' }
+    if (-not $Sim -and (Read-Host 'Falta o pacote curl no Linux. Instalar agora? (S/N)') -notmatch '^[sS]') { Parar 'Instale o curl e rode de novo.' }
+    wsl.exe -u root -e bash -c 'apt-get update -q && apt-get install -y -q curl'
+    if ($LASTEXITCODE -ne 0) { Parar 'Não consegui instalar o curl. No Ubuntu, rode:  sudo apt install curl' }
 }
 
 Write-Host '== 2/3 Central (cerca de 760 MB na primeira vez)'

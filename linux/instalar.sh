@@ -11,13 +11,18 @@ PYTHON=""
 for p in python3 python3.13 python3.12 python3.11 python3.10; do
   command -v "$p" >/dev/null && "$p" -c 'import sys; sys.exit(not (3, 10) <= sys.version_info < (3, 14))' && { PYTHON="$p"; break; }
 done
-[ -n "$PYTHON" ] || [ -x "$VENV/bin/python" ] || { echo "Precisa de Python 3.10 a 3.13."; exit 1; }
 command -v curl >/dev/null || { echo "Precisa de curl."; exit 1; }
 command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || echo "AVISO: o comando 'claude' (Claude Code) nao foi encontrado no PATH. Instale e faca login antes de usar o chat."
 
 echo "== 1/3 ambiente Python em $VENV"
-if [ ! -x "$VENV/bin/python" ]; then
-  "$PYTHON" -m venv "$VENV" || { echo; echo "Nao consegui criar o ambiente Python. No Debian/Ubuntu/WSL rode: sudo apt install python3-venv  (e tente de novo)."; exit 1; }
+if [ ! -x "$VENV/bin/pip" ]; then
+  if [ -z "$PYTHON" ] || ! "$PYTHON" -m venv "$VENV" >/dev/null 2>&1; then
+    # sem Python 3.10 a 3.13 (ou sem o pacote python3-venv): o uv baixa um Python 3.12 so para a Central, sem mexer no do sistema
+    echo "Baixando um Python 3.12 so para a Central..."
+    TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+    curl -L --fail --silent --show-error "https://github.com/astral-sh/uv/releases/latest/download/uv-$(uname -m)-unknown-linux-gnu.tar.gz" | tar -xz -C "$TMP" --strip-components=1
+    "$TMP/uv" venv --quiet --clear --seed --managed-python --python 3.12 "$VENV"
+  fi
 fi
 "$VENV/bin/pip" install --quiet --upgrade pip
 "$VENV/bin/pip" install --quiet kokoro-onnx soundfile numpy sherpa-onnx
