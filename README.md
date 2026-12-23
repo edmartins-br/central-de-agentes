@@ -70,7 +70,8 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 | Ver as telas que o agente cria ou verifica | Ligue **🎨 Ajustes → Mostrar imagens na conversa**. Gasta mais tokens |
 | Ampliar uma imagem | Clique nela |
 | Ouvir de novo ou copiar | **Ouvir** e **Copiar resposta**, em cada resposta. Tabelas têm **Copiar tabela**, para colar em planilhas |
-| Mudar ícone, cor, modelo, voz ou pasta de um agente | **⚙ Agente** |
+| Ver ou trocar o modelo do Claude (Opus, Sonnet, Haiku...) | Lista ao lado do nome do agente, no topo. Vale só para aquele agente, a partir da próxima resposta; a conversa continua |
+| Mudar ícone, cor, voz ou pasta de um agente | **⚙ Agente** |
 | Tirar um agente da lista | **⚙ Agente → Arquivar** (dá para desfazer) ou **Excluir**. A pasta e a conversa não são apagadas |
 
 **Em 🎨 Ajustes** você escolhe:

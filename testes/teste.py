@@ -43,10 +43,15 @@ if "\\" in here["path"] or here["drives"]:
 name = json.loads(raw("/upload", b"conteudo", **{"X-Agent": dev, "X-Name": "contrato%20%C3%A1.txt"}))["name"]
 call("/chat", id=dev, text="Olá, ação!", files=[name])
 wait("conversa com acento e anexo", lambda: any("Olá, ação!" in e["text"] and name in e["text"] for e in events(dev, "done")))
+info = lambda aid: next(a for a in call("/poll")["agents"] if a["id"] == aid)
+wait("mostra o modelo em uso", lambda: info(dev)["used"] == "claude-opus-5-6" and not info(dev)["busy"])
+call("/agent/patch", id=dev, model="sonnet")
+assert info(dev)["used_for"] == "" and info(jur)["model"] == ""      # so este agente, e so na proxima resposta
 call("/chat", id=dev, text="PERMISSAO")
 key = wait("pedido de aprovação", lambda: events(dev, "ask"))[0]["key"]
 call("/answer", id=dev, key=key, allow=True)
 wait("aprovação chega ao agente", lambda: any(e["text"] == "permissão: allow" for e in events(dev, "done")))
+wait("troca o modelo de um agente só", lambda: (info(dev)["used"], info(dev)["used_for"]) == ("claude-sonnet-5-6", "sonnet"))
 call("/btw", id=dev, text="pergunta")
 wait("pergunta paralela", lambda: any(e["text"] == "resposta paralela" for e in events(dev, "btw_done")))
 call("/chat", id=jur, text="PERGUNTE")

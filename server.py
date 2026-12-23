@@ -131,6 +131,9 @@ def load_agents():
         backup = STATE_FILE.with_name(f"agentes.corrompido-{int(time.time())}.json")
         STATE_FILE.rename(backup)
         print(f"Cadastro ilegivel ({e}); guardado em {backup}", flush=True)
+    for a in AGENTS:                              # agentes de versoes anteriores, que nao guardavam o modelo em uso
+        if a.get("session") and not a.get("used"):
+            a.update(used=last_model(a), used_for=a.get("model", ""))
 
 
 def save_agents():
@@ -427,6 +430,29 @@ def session_title(path):
     return " ".join(str(best).split())[:110]
 
 
+def last_model(a):
+    """Modelo que respondeu por ultimo na conversa do agente, lido do historico."""
+    try:
+        for line in reversed(list(tail_lines(session_file(a["cwd"], a["session"]), 1_500_000))):
+            if b'"assistant"' in line:
+                m = (json.loads(line).get("message") or {}).get("model") or ""
+                if m and not m.startswith("<"):
+                    return m
+    except (OSError, ValueError, AttributeError):
+        pass
+    return ""
+
+
+def note_model(a, name, chosen):
+    """Guarda o modelo que esta respondendo (used) e a escolha que levou a ele (used_for)."""
+    name = re.sub(r"\[.*", "", str(name or ""))     # sem o sufixo [1m]
+    if not name or name.startswith("<") or (a.get("used"), a.get("used_for")) == (name, chosen):
+        return
+    with LOCK:
+        a.update(used=name, used_for=chosen)
+        save_agents()
+
+
 def list_sessions(cwd):
     live, used = open_sessions(), {a["session"]: a["name"] for a in AGENTS if a.get("session")}
     files = sorted(project_dir(cwd).glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:30]
@@ -523,6 +549,8 @@ def save_agent(d):
         a.update(f)
         if changed:
             a.update(cwd=cwd, session=session, fork=bool(session and fork), state="idle", unread=False)
+            if session:
+                a.update(used=last_model(a), used_for=None)
             drop_rt(a["id"])
             add_event(a["id"], "reset")
         save_agents()
@@ -557,6 +585,10 @@ def patch_agent(d):
             if d["archived"] and rt(a["id"])["busy"]:
                 raise ApiError(409, "O agente está trabalhando. Pare a resposta antes de arquivar.")
             a["archived"] = bool(d["archived"])
+        if "model" in d:                          # vale a partir da proxima resposta
+            if d["model"] not in MODEL_CHOICES:
+                raise ApiError(400, "Modelo desconhecido.")
+            a["model"] = d["model"]
         if "unread" in d:
             a["unread"] = bool(d["unread"])
         save_agents()
@@ -598,7 +630,7 @@ def poll(d):
             r = rt(aid)
             out.update(events=[e for e in r["events"] if e["id"] > since], last=SEQ[0], partial=r["partial"].lstrip(),
                        queue=[{"key": m["key"], "text": m["text"], "files": m["files"], "peer": m.get("peer")} for m in r["queue"]])
-        out["agents"] = [dict(x, busy=rt(x["id"])["busy"], asks=len(rt(x["id"])["asks"])) for x in AGENTS]
+        out["agents"] = [dict(x, used=x.get("used", ""), used_for=x.get("used_for", ""), busy=rt(x["id"])["busy"], asks=len(rt(x["id"])["asks"])) for x in AGENTS]
         return out
 
 
@@ -892,8 +924,9 @@ def run_chat(a, r, text):
                "type": "http", "url": f"http://127.0.0.1:{PORT}/mcp", "headers": {"X-Ponte": "${CENTRAL_PONTE}"}}}}),
            "--allowedTools", ",".join(BRIDGE_TOOLS + ((IMAGE_TOOL,) if SETTINGS["images"] else ())), "--disallowedTools", "ListAgents",
            "--add-dir", str(attach_dir(aid)), "--append-system-prompt", system_prompt(a)]
-    if a["model"]:
-        cmd += ["--model", a["model"]]
+    chosen = a["model"]
+    if chosen:
+        cmd += ["--model", chosen]
     if a.get("session"):
         cmd += ["--resume", a["session"]] + (["--fork-session"] if a.get("fork") else [])
     last_text, result, stderr_tail = "", None, []
@@ -924,6 +957,7 @@ def run_chat(a, r, text):
                 with LOCK:
                     a["session"], a["fork"] = j["session_id"], False
                     save_agents()
+                note_model(a, j.get("model"), chosen)
             elif t == "stream_event" and not j.get("parent_tool_use_id"):
                 e = j.get("event") or {}
                 if e.get("type") == "content_block_start":
@@ -934,6 +968,7 @@ def run_chat(a, r, text):
                 for ev in result_images(aid, (j.get("message") or {}).get("content")):
                     add_event(aid, ev.pop("type"), **ev)
             elif t == "assistant" and not j.get("parent_tool_use_id"):
+                note_model(a, (j.get("message") or {}).get("model"), chosen)
                 with LOCK:                        # troca o texto parcial pelo definitivo de uma vez so
                     for ev in message_events((j.get("message") or {}).get("content")):
                         if ev["type"] == "assistant":

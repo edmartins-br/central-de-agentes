@@ -16,8 +16,9 @@ def main():
         return out(type="result", result="resposta paralela")
     config = json.loads(args[args.index("--mcp-config") + 1])["mcpServers"]["central"]
     text = json.loads(sys.stdin.readline())["message"]["content"]
-    say = lambda t: out(type="assistant", message={"content": [{"type": "text", "text": t}]})
-    out(type="system", subtype="init", session_id="11111111-2222-3333-4444-555555555555")
+    say = lambda t: out(type="assistant", message={"model": model, "content": [{"type": "text", "text": t}]})
+    model = {"sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"}.get(args[args.index("--model") + 1] if "--model" in args else "", "claude-opus-5-6")
+    out(type="system", subtype="init", model=model + "[1m]", session_id="11111111-2222-3333-4444-555555555555")
     answer = "eco: " + text
     if "PERMISSAO" in text:
         out(type="control_request", request_id="r1", request={"subtype": "can_use_tool", "tool_name": "Bash", "tool_use_id": "t1",
