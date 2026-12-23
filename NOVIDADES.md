@@ -1,0 +1,13 @@
+# Novidades
+
+Para atualizar, siga o guia do seu sistema: [Windows](https://github.com/edmartins-br/central-de-agentes/blob/main/windows/README.md#atualizar),
+[Windows com WSL](https://github.com/edmartins-br/central-de-agentes/blob/main/windows-wsl/README.md#atualizar) ou
+[Linux](https://github.com/edmartins-br/central-de-agentes/blob/main/linux/README.md#atualizar). Seus agentes e conversas são mantidos.
+
+## 1.1.0
+- **Modelo do Claude por agente:** veja qual modelo cada agente está usando e troque na lista ao lado do microfone. A troca vale só para aquele agente, a partir da próxima resposta, e a conversa continua.
+- **Reiniciar a Central** por um botão, em 🎨 Ajustes.
+- **Correção:** o texto não enviado não se perde mais quando a página recarrega.
+
+## 1.0.0
+- Primeira versão com downloads para Windows, Windows com WSL e Linux.

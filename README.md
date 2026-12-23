@@ -11,6 +11,8 @@ trabalha na própria pasta, com a própria conversa, e eles podem conversar entr
 
 *Os agentes e dados das imagens são fictícios.*
 
+🆕 **[Versão mais recente](https://github.com/edmartins-br/central-de-agentes/releases/latest)** · [O que mudou](NOVIDADES.md)
+
 **Conteúdo:** [O que faz](#o-que-faz) · [Instalar](#instalar) · [Primeiro agente](#criar-o-primeiro-agente) ·
 [Usar](#usar-no-dia-a-dia) · [Permissões](#permissões) · [Segurança](#segurança-e-privacidade) ·
 [Problemas comuns](#problemas-comuns) · [Atualizar e remover](#atualizar-e-remover)

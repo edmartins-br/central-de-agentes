@@ -14,7 +14,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          comum="server.py index.html icone.png icone.ico imagens README.md LICENSE"
+          comum="server.py index.html icone.png icone.ico imagens README.md NOVIDADES.md LICENSE"
           zipar() { nome=$1; shift; git archive --format=zip --prefix=central-de-agentes/ -o "central-de-agentes-$nome.zip" HEAD $comum "$@"; }
           zipar linux linux
           zipar windows windows
@@ -30,4 +30,8 @@ jobs:
 
           Não sabe o que é WSL? Baixe a versão Windows. Os arquivos "Source code" são só para desenvolvedores.
           N
-          gh release create "$GITHUB_REF_NAME" --title "Central de Agentes ${GITHUB_REF_NAME#v}" --notes-file notas.md central-de-agentes-*.zip
+          v="${GITHUB_REF_NAME#v}"
+          mudou=$(awk -v v="## $v" '$0 == v {ok=1; next} /^## / {ok=0} ok' NOVIDADES.md)
+          [ -n "$mudou" ] || { echo "Descreva a versão $v em NOVIDADES.md"; exit 1; }
+          { printf '## O que mudou\n%s\n\nJá usa a Central? Baixe o arquivo do seu sistema e veja "Atualizar" no guia. Agentes e conversas são mantidos.\n\n## Baixar\n' "$mudou"; cat notas.md; } > tudo.md
+          gh release create "$GITHUB_REF_NAME" --title "Central de Agentes ${GITHUB_REF_NAME#v}" --notes-file tudo.md central-de-agentes-*.zip
