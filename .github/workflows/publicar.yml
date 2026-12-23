@@ -1,0 +1,33 @@
+# Ao criar uma versão (tag v1.2.3), monta um arquivo para cada sistema e publica em Releases.
+name: Publicar
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Montar e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          comum="server.py index.html icone.png icone.ico imagens README.md LICENSE"
+          zipar() { nome=$1; shift; git archive --format=zip --prefix=central-de-agentes/ -o "central-de-agentes-$nome.zip" HEAD $comum "$@"; }
+          zipar linux linux
+          zipar windows windows
+          zipar windows-wsl windows-wsl linux
+          cat > notas.md <<'N'
+          Baixe o arquivo do **seu sistema**, em **Assets**, logo abaixo:
+
+          | Seu sistema | Arquivo | Guia |
+          |---|---|---|
+          | 🪟 Windows | `central-de-agentes-windows.zip` | [Como instalar](https://github.com/edmartins-br/central-de-agentes/blob/main/windows/README.md) |
+          | 🪟🐧 Windows com WSL | `central-de-agentes-windows-wsl.zip` | [Como instalar](https://github.com/edmartins-br/central-de-agentes/blob/main/windows-wsl/README.md) |
+          | 🐧 Linux | `central-de-agentes-linux.zip` | [Como instalar](https://github.com/edmartins-br/central-de-agentes/blob/main/linux/README.md) |
+
+          Não sabe o que é WSL? Baixe a versão Windows. Os arquivos "Source code" são só para desenvolvedores.
+          N
+          gh release create "$GITHUB_REF_NAME" --title "Central de Agentes ${GITHUB_REF_NAME#v}" --notes-file notas.md central-de-agentes-*.zip

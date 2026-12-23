@@ -25,37 +25,18 @@ trabalha na própria pasta, com a própria conversa, e eles podem conversar entr
 - **Conversas preservadas:** dá para continuar as que você já tem no Claude Code.
 
 ## Instalar
-Feito e testado no **Ubuntu com GNOME**. Outras distribuições Linux podem funcionar, mas não foram testadas.
+Escolha o seu sistema. Cada download traz só o que aquele sistema precisa.
 
-### 1. Instale o que ele precisa
-```bash
-sudo apt update
-sudo apt install git curl python3 python3-venv
-```
-Você também precisa do [Google Chrome](https://www.google.com/chrome/) ou do Chromium e de cerca de 2 GB livres.
+| Seu sistema | Baixar | Como instalar |
+|---|---|---|
+| 🪟 **Windows** (recomendado para a maioria) | [**Baixar para Windows**](https://github.com/edmartins-br/central-de-agentes/releases/latest/download/central-de-agentes-windows.zip) | [Guia do Windows](windows/README.md) |
+| 🪟🐧 **Windows com WSL** (seus projetos ficam no Ubuntu dentro do Windows) | [**Baixar para Windows com WSL**](https://github.com/edmartins-br/central-de-agentes/releases/latest/download/central-de-agentes-windows-wsl.zip) | [Guia do WSL](windows-wsl/README.md) |
+| 🐧 **Linux** | [**Baixar para Linux**](https://github.com/edmartins-br/central-de-agentes/releases/latest/download/central-de-agentes-linux.zip) | [Guia do Linux](linux/README.md) |
 
-### 2. Instale o Claude Code e faça login
-Pule esta etapa se o comando `claude` já funciona no seu terminal.
-```bash
-curl -fsSL https://claude.ai/install.sh | bash
-claude
-```
-Ao abrir, siga as instruções de login e depois saia com `/exit`. É preciso ter uma conta com acesso ao Claude Code; o
-uso dos agentes conta no limite do seu plano.
+**Não sabe o que é WSL?** Baixe a versão **Windows**.
 
-### 3. Baixe e instale a Central
-```bash
-git clone https://github.com/edmartins-br/central-de-agentes.git
-cd central-de-agentes
-./instalar.sh
-./criar_atalhos.sh
-```
-O `instalar.sh` baixa os modelos de voz (cerca de 760 MB, só na primeira vez). O `criar_atalhos.sh` cria os ícones no
-menu de programas e na área de trabalho.
-
-### 4. Abra
-Clique em **Central de Agentes** no menu de programas. Na primeira vez que usar o microfone, clique em **Permitir**
-quando o navegador perguntar.
+Em qualquer sistema você precisa de uma conta com acesso ao Claude Code (o uso dos agentes conta no limite do seu
+plano), de cerca de 2 GB livres e de internet para baixar os modelos de voz (cerca de 760 MB, só na primeira vez).
 
 ## Criar o primeiro agente
 ![Janela Nova conversa, com nome, grupo, pasta, conversa e permissão](imagens/nova-conversa.png)
@@ -108,8 +89,11 @@ Para evitar conversas sem fim, há um limite de 8 trocas seguidas sem você e de
 outro grupo só devem ser procurados se você pedir; isso é uma instrução ao agente, não um bloqueio.
 
 ### Fechar e desligar
-Fechar a janela **não** interrompe os agentes. Para desligar tudo, clique com o botão direito no ícone, no menu de
-programas, e escolha **Desligar o servidor**, ou rode `./encerrar.sh`. Ao abrir de novo, os agentes e as conversas
+Fechar a janela **não** interrompe os agentes. Para desligar tudo:
+- **Windows:** no menu Iniciar, abra **Desligar Central de Agentes**.
+- **Linux:** botão direito no ícone, no menu de programas, e **Desligar o servidor**.
+
+Ao abrir de novo, os agentes e as conversas
 continuam lá. Perdem-se a resposta em andamento, a fila e os pedidos de aprovação abertos.
 
 ## Permissões
@@ -141,38 +125,31 @@ No Automático, quem julga o que é arriscado é o próprio agente. Para trabalh
 | Conversas (gravadas pelo Claude Code) | `~/.claude/projects/` |
 | Modelos de voz e ambiente Python | `~/.voz-local-models/` e `~/.voz-local-venv/` |
 
+No Windows, `~` é a sua pasta de usuário, como `C:\Users\SeuNome`. Na versão WSL, é a sua pasta dentro do Linux.
+
 ## Problemas comuns
 
 | Problema | Solução |
 |---|---|
-| Nada acontece ao clicar no ícone | Rode `./abrir.sh` no terminal e leia a mensagem. O log fica em `~/.central-de-agentes/servidor.log` |
-| O ícone da área de trabalho não abre | Botão direito nele e **Permitir iniciar** |
-| Ícones pararam depois de mover a pasta | Rode `./criar_atalhos.sh` de novo |
 | O microfone não funciona | Abra `http://localhost:8771` no Chrome, clique no ícone ao lado do endereço, libere o microfone e reabra a Central |
 | "Esta conversa está aberta no terminal" | Feche-a no terminal ou marque **Continuar em uma cópia** em **⚙ Agente** |
 | O agente não responde ou pede login | Rode `claude` no terminal e confira o login |
 | Usa uma versão antiga do Claude Code | Rode `claude update`. A Central escolhe a versão mais nova que encontrar |
 
+Problemas de instalação ou com os ícones: veja o guia do seu sistema ([Windows](windows/README.md#problemas-comuns),
+[WSL](windows-wsl/README.md#problemas-comuns), [Linux](linux/README.md#problemas-comuns)).
+
 **Configuração opcional**, por variáveis de ambiente: `CENTRAL_PORT` (porta, padrão 8771), `CENTRAL_CLAUDE` (caminho do
 comando `claude`), `CENTRAL_DATA` (pasta de dados) e `VOZ_USER_NAME` (como os agentes chamam você).
 
 ## Atualizar e remover
-**Atualizar:** na pasta da Central, rode os comandos abaixo e abra de novo pelo ícone.
-```bash
-./encerrar.sh
-git pull
-./instalar.sh
-```
+Os passos estão no guia de cada sistema: [Windows](windows/README.md#atualizar), [WSL](windows-wsl/README.md#atualizar)
+e [Linux](linux/README.md#atualizar).
 
-**Remover:** isto apaga também a lista de agentes e os anexos. Seus projetos e as conversas do Claude Code não são
-apagados.
-```bash
-./encerrar.sh
-rm ~/.local/share/applications/central-de-agentes.desktop
-rm "$(xdg-user-dir DESKTOP)/central-de-agentes.desktop"
-rm -r ~/.central-de-agentes ~/.voz-local-models ~/.voz-local-venv
-```
-Depois, apague a pasta `central-de-agentes`.
+## Para desenvolvedores
+O programa é o mesmo em todos os sistemas: `server.py` e `index.html`. As pastas `windows/`, `windows-wsl/` e `linux/`
+têm só a instalação e os ícones de cada um. A cada mudança, o GitHub instala e testa tudo nos três, com um Claude
+simulado (pasta `testes/`).
 
 ## Autor e licença
 Copyright (c) 2026 **Eduardo Machado Martins** ([GitHub](https://github.com/edmartins-br),

@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) { Parar 'Nenhum Linux com bash foi encontrado no WSL. N
 wsl.exe -e bash -c 'command -v curl >/dev/null' 2>$null
 if ($LASTEXITCODE -ne 0) {
     if (-not $Sim -and (Read-Host 'Falta o pacote curl no Linux. Instalar agora? (S/N)') -notmatch '^[sS]') { Parar 'Instale o curl e rode de novo.' }
-    wsl.exe -u root -e bash -c 'apt-get update -q && apt-get install -y -q curl'
+    wsl.exe -u root -e bash -c 'apt-get update -q; apt-get install -y -q curl'
     if ($LASTEXITCODE -ne 0) { Parar 'Não consegui instalar o curl. No Ubuntu, rode:  sudo apt install curl' }
 }
 
