@@ -1,6 +1,20 @@
-__pycache__/
-anterior/
-.claude/
-agentes.json
-anexos/
-*.log
+# Lista permitida: tudo é ignorado, menos os arquivos do aplicativo abaixo.
+# Assim, conversas, cadastros, anexos e qualquer outro arquivo nunca entram no repositório por engano.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/server.py
+!/index.html
+!/icone.png
+!/instalar.sh
+!/abrir.sh
+!/encerrar.sh
+!/criar_atalhos.sh
+!/imagens/
+/imagens/*
+!/imagens/github.svg
+!/imagens/linkedin.svg
+!/imagens/tela-principal.png
+!/imagens/aprovacao.png
+!/imagens/nova-conversa.png

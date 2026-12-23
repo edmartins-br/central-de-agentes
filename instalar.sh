@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instala a "Central de Agentes" (Linux, macOS ou WSL): ambiente Python, bibliotecas e modelos de voz.
+# Instala a "Central de Agentes" (Linux): ambiente Python, bibliotecas e modelos de voz.
 # Pode rodar de novo sem medo: o que ja existe e pulado.
 set -e
 VENV="${VOZ_VENV:-$HOME/.voz-local-venv}"

@@ -1,74 +1,172 @@
 # Central de Agentes
 
-Vários agentes do Claude Code numa janela só, por voz ou texto. Voz (Kokoro) e escuta (Whisper) rodam neste
-computador; só a conversa com o próprio Claude usa a internet.
+Todos os seus agentes do [Claude Code](https://code.claude.com/docs) em uma janela só, por voz ou texto. Cada agente
+trabalha na própria pasta, com a própria conversa, e eles podem conversar entre si.
 
 **Criado por Eduardo Machado Martins**
 
 <a href="https://github.com/edmartins-br"><img src="imagens/github.svg" width="18" height="18" align="center" alt="GitHub"> edmartins-br</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/eduardommartins"><img src="imagens/linkedin.svg" width="18" height="18" align="center" alt="LinkedIn"> eduardommartins</a>
 
-## Requisitos
-- Linux com ambiente gráfico (desenvolvido e testado no Ubuntu/GNOME), Python 3.9+ com `venv`, `curl` e Chrome ou Chromium.
-- [Claude Code](https://code.claude.com/docs) instalado e com login feito (testado na versão 2.1.356).
-- Cerca de 1 GB livre para os modelos de voz.
+![Tela principal: à esquerda, os agentes separados por grupo; à direita, o agente Jurídico usa a resposta do Desenvolvedor](imagens/tela-principal.png)
+
+*Os agentes e dados das imagens são fictícios.*
+
+**Conteúdo:** [O que faz](#o-que-faz) · [Instalar](#instalar) · [Primeiro agente](#criar-o-primeiro-agente) ·
+[Usar](#usar-no-dia-a-dia) · [Permissões](#permissões) · [Segurança](#segurança-e-privacidade) ·
+[Problemas comuns](#problemas-comuns) · [Atualizar e remover](#atualizar-e-remover)
+
+## O que faz
+- **Vários agentes ao mesmo tempo**, organizados em grupos, sem precisar de vários terminais.
+- **Voz nos dois sentidos, em português:** você fala, o agente responde em voz alta.
+- **Agentes que conversam entre si:** o Jurídico pode consultar o Desenvolvedor e usar a resposta.
+- **Aprovação na tela:** você permite ou nega o que o agente quer fazer.
+- **Anexos, fila de mensagens, texto ao vivo** e perguntas paralelas com `/btw`.
+- **Conversas preservadas:** dá para continuar as que você já tem no Claude Code.
 
 ## Instalar
+Feito e testado no **Ubuntu com GNOME**. Outras distribuições Linux podem funcionar, mas não foram testadas.
+
+### 1. Instale o que ele precisa
+```bash
+sudo apt update
+sudo apt install git curl python3 python3-venv
+```
+Você também precisa do [Google Chrome](https://www.google.com/chrome/) ou do Chromium e de cerca de 2 GB livres.
+
+### 2. Instale o Claude Code e faça login
+Pule esta etapa se o comando `claude` já funciona no seu terminal.
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+claude
+```
+Ao abrir, siga as instruções de login e depois saia com `/exit`. É preciso ter uma conta com acesso ao Claude Code; o
+uso dos agentes conta no limite do seu plano.
+
+### 3. Baixe e instale a Central
 ```bash
 git clone https://github.com/edmartins-br/central-de-agentes.git
 cd central-de-agentes
-./instalar.sh          # ambiente Python e modelos de voz (~760 MB, uma vez)
-./criar_atalhos.sh     # ícones no menu e na área de trabalho
+./instalar.sh
+./criar_atalhos.sh
 ```
-Se mudar a pasta de lugar, rode `./criar_atalhos.sh` de novo.
+O `instalar.sh` baixa os modelos de voz (cerca de 760 MB, só na primeira vez). O `criar_atalhos.sh` cria os ícones no
+menu de programas e na área de trabalho.
 
-## Segurança
-Os agentes leem e alteram arquivos e executam comandos no seu computador, conforme a permissão de cada um. Use em
-pastas que você aceite que eles alterem. O servidor só atende em `127.0.0.1` e exige um token da própria página;
-não o exponha na rede.
+### 4. Abra
+Clique em **Central de Agentes** no menu de programas. Na primeira vez que usar o microfone, clique em **Permitir**
+quando o navegador perguntar.
 
-## Usar
-Abra **Central de Agentes** pelo menu de programas ou pela área de trabalho. Fechar a janela não interrompe os
-agentes. Para desligar tudo: botão direito no ícone > **Desligar o servidor** (ou `./encerrar.sh`).
+## Criar o primeiro agente
+![Janela Nova conversa, com nome, grupo, pasta, conversa e permissão](imagens/nova-conversa.png)
 
-- **＋ Nova conversa**: nome, grupo, pasta, conversa (nova ou uma já existente), permissão, modelo e voz.
-- **Lateral**: dois cliques renomeiam; arrastar reordena ou muda de grupo; clicar no grupo recolhe.
-- **Ctrl+Espaço** fala; **Alt+1 a 9** troca de agente; **Recomeçar** inicia outra conversa com o mesmo agente.
-- **📎**, arrastar ou colar: anexa arquivos (até 30 MB cada; ficam em `~/.central-de-agentes/anexos/`).
-- **Fila**: mensagens enviadas com o agente ocupado esperam a vez. **Parar** pausa a fila até o próximo envio.
-- **/btw pergunta**: pergunta paralela, sem ferramentas; não interrompe o agente nem entra na conversa.
-- **Trocar por voz**: "falar com o jurídico da loja".
-- **Ajustes**: voz, avisos de outros agentes, cores e imagem de fundo.
+1. Clique em **＋ Nova conversa**.
+2. Dê um **nome** e, se quiser, um **grupo** (por exemplo, o nome do projeto).
+3. Escolha a **pasta** onde o agente vai trabalhar. Se ela tiver um arquivo `CLAUDE.md`, ele segue essas instruções.
+4. Comece uma **conversa nova** ou continue uma que já existe naquela pasta.
+5. Escolha a [**permissão**](#permissões) e clique em **Salvar**.
 
-## Permissões (por agente)
-| Modo | O que faz |
+Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
+
+> **Dica:** é o `CLAUDE.md` que torna um agente especialista. Escreva nele quem o agente é, o que deve fazer e quais
+> regras seguir. Exemplo: "Você cuida do marketing da padaria. Escreva em tom informal e nunca prometa descontos."
+
+## Usar no dia a dia
+
+| Para | Faça |
 |---|---|
-| Automático (padrão) | trabalha sozinho; o que o agente julgar arriscado vira uma pergunta na tela |
-| Edita arquivos | altera arquivos da pasta e pergunta antes da maioria dos comandos |
-| Restrito | pergunta antes de editar ou executar |
-| Planejamento | só lê e propõe um plano |
+| Falar | **Ctrl+Espaço** ou 🎤. A mensagem é enviada quando você para de falar |
+| Conversar sem as mãos | Marque **Conversa contínua**: o microfone reabre depois de cada resposta |
+| Calar a voz | **Parar áudio**, ou desmarque **Falar respostas** |
+| Trocar de agente | Clique nele, use **Alt+1** a **Alt+9** ou diga "falar com o jurídico da padaria" |
+| Renomear um agente | Dois cliques no nome |
+| Reordenar ou mudar de grupo | Arraste o agente na lateral |
+| Anexar arquivos | 📎, arraste para a janela ou cole uma imagem (até 30 MB cada) |
+| Enviar com o agente ocupado | Envie normalmente: a mensagem entra na fila |
+| Interromper | **Parar**. A fila fica pausada até o próximo envio |
+| Perguntar sem interromper | `/btw qual arquivo você está alterando?` |
+| Começar do zero | **Recomeçar**. A conversa anterior fica guardada em **⚙ Agente** |
+| Mudar voz, cores e avisos | **🎨 Ajustes** |
 
+**Na lateral:** círculo girando, trabalhando; ponto azul, terminou; ponto laranja, esperando você; ponto vermelho, erro.
+
+### Agentes conversando entre si
+Peça com suas palavras: *"pergunte ao Desenvolvedor quais dados o site guarda"*. O outro agente recebe a mensagem,
+trabalha com a permissão dele, e a resposta volta sozinha para a conversa. Ele também pode consultar um terceiro agente.
+
+Para evitar conversas sem fim, há um limite de 8 trocas seguidas sem você e de 5 mensagens por resposta. Agentes de
+outro grupo só devem ser procurados se você pedir; isso é uma instrução ao agente, não um bloqueio.
+
+### Fechar e desligar
+Fechar a janela **não** interrompe os agentes. Para desligar tudo, clique com o botão direito no ícone, no menu de
+programas, e escolha **Desligar o servidor**, ou rode `./encerrar.sh`. Ao abrir de novo, os agentes e as conversas
+continuam lá. Perdem-se a resposta em andamento, a fila e os pedidos de aprovação abertos.
+
+## Permissões
+![Cartão em que o agente pede para executar um comando, com os botões Permitir, Permitir sempre e Negar](imagens/aprovacao.png)
+
+Cada agente tem a sua, em **⚙ Agente → Permissão**:
+
+| Modo | O que o agente faz |
+|---|---|
+| **Automático** (padrão) | Trabalha sozinho e pergunta o que julgar arriscado |
+| **Edita arquivos** | Altera arquivos sozinho e pergunta antes da maioria dos comandos |
+| **Restrito** | Pergunta antes de editar ou executar |
+| **Planejamento** | Só lê e propõe um plano |
+
+No Automático, quem julga o que é arriscado é o próprio agente. Para trabalhos delicados, prefira o **Restrito**.
 "Permitir sempre" grava a regra em `.claude/settings.local.json`, na pasta do agente.
-Regras de permissão já existentes nos seus `settings.json` continuam valendo em todos os modos.
 
-## Agentes conversando entre si
-Peça: "pergunte ao Dev da loja se...". O outro agente recebe a mensagem, trabalha com a permissão dele e a resposta
-volta sozinha. Se precisar, ele consulta um terceiro antes de responder. Limites: 8 trocas seguidas sem você e 5
-mensagens por resposta. Para agentes de outro grupo, só quando você pedir (é uma instrução ao agente, não uma trava).
+## Segurança e privacidade
+- Os agentes leem e alteram arquivos e executam comandos **no seu computador**. Use pastas que você aceite que eles
+  alterem e mantenha cópias do que for importante.
+- A voz e o reconhecimento de fala rodam no seu computador. As mensagens e o que os agentes leem são enviados à
+  Anthropic pelo Claude Code, como no uso normal dele.
+- A Central só atende no próprio computador (`127.0.0.1`). Não a exponha na internet.
+- Não envie senhas nas mensagens: elas ficam gravadas na conversa.
 
-## Cuidados
-- Fila, pedidos de aprovação e mensagens entre agentes ainda sem resposta se perdem ao desligar o servidor.
-- Não use a mesma conversa no terminal e aqui ao mesmo tempo. A Central recusa o envio se detectar isso; a opção
-  "Continuar em uma cópia" resolve.
-- Processos que um agente deixa em segundo plano podem ser encerrados quando a resposta termina.
+| Dado | Onde fica |
+|---|---|
+| Lista de agentes, anexos e log | `~/.central-de-agentes/` |
+| Conversas (gravadas pelo Claude Code) | `~/.claude/projects/` |
+| Modelos de voz e ambiente Python | `~/.voz-local-models/` e `~/.voz-local-venv/` |
 
-## Configuração
-- Cadastro dos agentes e log: `~/.central-de-agentes/` (`agentes.json`, `servidor.log`).
-- Variáveis opcionais: `CENTRAL_PORT` (8771), `CENTRAL_CLAUDE` (caminho do `claude`; padrão: a versão mais nova
-  instalada), `VOZ_USER_NAME` (como os agentes chamam você).
+## Problemas comuns
+
+| Problema | Solução |
+|---|---|
+| Nada acontece ao clicar no ícone | Rode `./abrir.sh` no terminal e leia a mensagem. O log fica em `~/.central-de-agentes/servidor.log` |
+| O ícone da área de trabalho não abre | Botão direito nele e **Permitir iniciar** |
+| Ícones pararam depois de mover a pasta | Rode `./criar_atalhos.sh` de novo |
+| O microfone não funciona | Abra `http://localhost:8771` no Chrome, clique no ícone ao lado do endereço, libere o microfone e reabra a Central |
+| "Esta conversa está aberta no terminal" | Feche-a no terminal ou marque **Continuar em uma cópia** em **⚙ Agente** |
+| O agente não responde ou pede login | Rode `claude` no terminal e confira o login |
+| Usa uma versão antiga do Claude Code | Rode `claude update`. A Central escolhe a versão mais nova que encontrar |
+
+**Configuração opcional**, por variáveis de ambiente: `CENTRAL_PORT` (porta, padrão 8771), `CENTRAL_CLAUDE` (caminho do
+comando `claude`), `CENTRAL_DATA` (pasta de dados) e `VOZ_USER_NAME` (como os agentes chamam você).
+
+## Atualizar e remover
+**Atualizar:** na pasta da Central, rode os comandos abaixo e abra de novo pelo ícone.
+```bash
+./encerrar.sh
+git pull
+./instalar.sh
+```
+
+**Remover:** isto apaga também a lista de agentes e os anexos. Seus projetos e as conversas do Claude Code não são
+apagados.
+```bash
+./encerrar.sh
+rm ~/.local/share/applications/central-de-agentes.desktop
+rm "$(xdg-user-dir DESKTOP)/central-de-agentes.desktop"
+rm -r ~/.central-de-agentes ~/.voz-local-models ~/.voz-local-venv
+```
+Depois, apague a pasta `central-de-agentes`.
 
 ## Autor e licença
-Copyright (c) 2026 **Eduardo Machado Martins** ([GitHub](https://github.com/edmartins-br), [LinkedIn](https://www.linkedin.com/in/eduardommartins)). Distribuído sob a [licença MIT](LICENSE): pode usar, modificar e
-redistribuir, desde que mantenha o aviso de autoria.
+Copyright (c) 2026 **Eduardo Machado Martins** ([GitHub](https://github.com/edmartins-br),
+[LinkedIn](https://www.linkedin.com/in/eduardommartins)). Distribuído sob a [licença MIT](LICENSE): você pode usar,
+modificar e redistribuir, desde que mantenha o aviso de autoria.
 
 Desenvolvido com o auxílio do Claude Code. Projeto independente, sem vínculo com a Anthropic; "Claude" é marca dela.
 Voz e escuta: [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), Whisper e
