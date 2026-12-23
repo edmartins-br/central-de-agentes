@@ -47,20 +47,34 @@ IMAGE_PROMPT = (" A Central mostra imagens ao usuário. Ao criar ou alterar uma 
 ATTACH_MARK = "\n\n[Arquivos anexados pela Central de Agentes; abra com a ferramenta Read]"
 MODEL_CHOICES = {"": "Padrão do Claude Code", "opus": "Opus", "sonnet": "Sonnet", "haiku": "Haiku", "fable": "Fable"}
 UUID_RE = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+WINDOWS = os.name == "nt"
+WSL = not WINDOWS and "microsoft" in os.uname().release.lower()
+# cada agente num grupo proprio, para poder encerrar o que ele abriu; no Windows, tambem sem janela de terminal
+NEW_GROUP = {"creationflags": 0x08000000 | 0x00000200} if WINDOWS else {"start_new_session": True}
 HISTORY_BYTES, HISTORY_EVENTS = 12_000_000, 200
+
+
+def claude_options():
+    if WINDOWS:                                   # do npm vem um claude.cmd; usar o .exe, que recebe os argumentos sem o cmd.exe
+        dirs = {os.path.dirname(shutil.which("claude") or ""), os.path.join(os.environ.get("APPDATA", ""), "npm")}
+        found = {shutil.which("claude.exe"), str(HOME / ".local/bin/claude.exe")}
+        found |= {os.path.join(d, "node_modules/@anthropic-ai/claude-code/bin/claude.exe") for d in dirs if d}
+        return {str(Path(p)) for p in found if p}
+    found = {shutil.which("claude"), str(HOME / ".local/bin/claude"), "/usr/local/bin/claude",
+             *glob.glob(str(HOME / ".nvm/versions/node/*/bin/claude"))}
+    return {p for p in found if p and not (WSL and p.startswith("/mnt/"))}      # no WSL, ignora o claude do Windows
 
 
 def find_claude():
     """Escolhe o Claude Code mais novo instalado. O icone nao carrega o .bashrc, entao o PATH pode trazer so um antigo."""
     if os.environ.get("CENTRAL_CLAUDE"):
         return os.environ["CENTRAL_CLAUDE"]
-    options = {shutil.which("claude"), str(HOME / ".local/bin/claude"), "/usr/local/bin/claude",
-               *glob.glob(str(HOME / ".nvm/versions/node/*/bin/claude"))}
+    options = claude_options()
     found = []
     for p in options:
-        if p and os.access(p, os.X_OK):
+        if os.access(p, os.X_OK):
             try:
-                out = subprocess.run([p, "--version"], capture_output=True, text=True, timeout=10).stdout
+                out = subprocess.run([p, "--version"], capture_output=True, text=True, timeout=20, **NEW_GROUP).stdout
                 found.append(([int(n) for n in re.findall(r"\d+", out.split()[0])], p))
             except Exception:                     # noqa: BLE001
                 continue
@@ -74,8 +88,8 @@ def child_env():
     env = dict(os.environ, VOZ_CHAT="1")
     if env.get("CLAUDECODE"):                     # servidor iniciado de dentro de uma sessao do Claude: nao herdar
         env = {k: v for k, v in env.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
-    if "/" in CLAUDE:                             # deixa claude, node e npm ao alcance dos agentes
-        env["PATH"] = os.path.dirname(CLAUDE) + os.pathsep + env.get("PATH", "/usr/bin:/bin")
+    if os.path.dirname(CLAUDE):                             # deixa claude, node e npm ao alcance dos agentes
+        env["PATH"] = os.path.dirname(CLAUDE) + os.pathsep + env.get("PATH", os.defpath)
     return env
 
 
@@ -213,7 +227,7 @@ IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "web
 
 def load_settings():
     try:
-        SETTINGS["images"] = json.loads((DATA / "ajustes.json").read_text())["images"] is not False
+        SETTINGS["images"] = json.loads((DATA / "ajustes.json").read_text(encoding="utf-8"))["images"] is not False
     except (OSError, ValueError, KeyError, TypeError):
         pass
 
@@ -334,7 +348,7 @@ def read_history(path, aid):
                 peer = PEER_RE.match(t)
                 text, _, listed = (t[peer.end():] if peer else t).partition(ATTACH_MARK)
                 out.append({"type": "user", "text": text, "peer": {"kind": peer[1], "name": peer[2]} if peer else None,
-                            "files": [x.rsplit("/", 1)[-1] for x in listed.split("\n- ")[1:]]})
+                            "files": [re.split(r"[\\/]", x)[-1] for x in listed.split("\n- ")[1:]]})
             elif not e.get("isSidechain"):
                 content = (e.get("message") or {}).get("content")
                 out.extend(result_images(aid, content))
@@ -362,14 +376,34 @@ def ensure_history(a):
             add_event(a["id"], "status", text="Não encontrei o histórico desta conversa no disco.")
 
 
+def alive(pid):
+    if not WINDOWS:
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+    import ctypes                                 # no Windows, os.kill(pid, 0) enviaria um sinal de verdade
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype, k.OpenProcess.argtypes = ctypes.c_void_p, (ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32)
+    k.GetExitCodeProcess.argtypes, k.CloseHandle.argtypes = (ctypes.c_void_p, ctypes.c_void_p), (ctypes.c_void_p,)
+    h = k.OpenProcess(0x1000, False, pid)         # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return False
+    code = ctypes.c_uint32()
+    k.GetExitCodeProcess(h, ctypes.byref(code))
+    k.CloseHandle(h)
+    return code.value == 259                      # STILL_ACTIVE
+
+
 def open_sessions():
     """Conversas abertas agora em algum terminal ou aplicativo."""
     out = set()
     for f in glob.glob(str(CLAUDE_DIR / "sessions" / "*.json")):
         try:
-            d = json.loads(Path(f).read_text())
-            os.kill(int(d["pid"]), 0)
-            out.add(d["sessionId"])
+            d = json.loads(Path(f).read_text(encoding="utf-8"))
+            if alive(int(d["pid"])):
+                out.add(d["sessionId"])
         except Exception:                         # noqa: BLE001
             continue
     return out
@@ -420,16 +454,35 @@ def known_folders():
     return [{"path": k, "when": v} for k, v in sorted(out.items(), key=lambda x: -x[1])]
 
 
+def drives():
+    """Unidades do Windows (C:, D:...), tambem quando vistas de dentro do WSL."""
+    if not (WINDOWS or WSL):
+        return []
+    where = (lambda c: f"{c.upper()}:\\") if WINDOWS else (lambda c: f"/mnt/{c}")
+    return [{"name": c.upper() + ":", "path": where(c)} for c in "abcdefghijklmnopqrstuvwxyz" if os.path.isdir(where(c))]
+
+
+def visible_dir(d):
+    try:
+        return not d.name.startswith(".") and d.is_dir() and not getattr(d.stat(), "st_file_attributes", 0) & 2    # 2 = oculta
+    except OSError:
+        return False
+
+
 def browse(path):
-    p = Path(os.path.expanduser(path or "~"))
+    path = (path or "~").strip().strip('"')       # "Copiar como caminho", no Windows, vem entre aspas
+    m = WSL and re.match(r"([A-Za-z]):[\\/]*(.*)", path)
+    if m:
+        path = f"/mnt/{m[1].lower()}/" + m[2].replace("\\", "/")
+    p = Path(os.path.expanduser(path))
     if not p.is_absolute() or not p.is_dir():
         raise ApiError(400, "Essa pasta não existe.")
     p = p.resolve()
     try:
-        dirs = sorted((d.name for d in p.iterdir() if d.is_dir() and not d.name.startswith(".")), key=str.casefold)
+        dirs = sorted((d.name for d in p.iterdir() if visible_dir(d)), key=str.casefold)
     except PermissionError:
         raise ApiError(400, "Sem permissão para abrir essa pasta.") from None
-    return {"path": str(p), "parent": str(p.parent) if p.parent != p else "", "dirs": dirs,
+    return {"path": str(p), "parent": str(p.parent) if p.parent != p else "", "dirs": dirs, "drives": drives(),
             "claude_md": (p / "CLAUDE.md").exists(), "sessions": list_sessions(str(p))}
 
 
@@ -851,7 +904,7 @@ def run_chat(a, r, text):
                 return finish(a, r, "idle")
             proc = r["proc"] = subprocess.Popen(
                 cmd, cwd=a["cwd"], env=dict(child_env(), CENTRAL_PONTE=r["secret"]), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", start_new_session=True)
+                stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", **NEW_GROUP)
 
         def drain():
             for line in proc.stderr:
@@ -918,7 +971,7 @@ def run_chat(a, r, text):
         asks = bool(denied) or final.rstrip(" *_)\n").endswith("?")
         finish(a, r, "attention" if asks else "idle", final)
     except Exception as e:                        # noqa: BLE001
-        kill_group(r["proc"], signal.SIGTERM)
+        kill_group(r["proc"])
         add_event(aid, "error", text=f"Falha ao rodar o Claude: {e}")
         finish(a, r, "error")
 
@@ -959,10 +1012,13 @@ def unqueue(d):
     return {}
 
 
-def kill_group(p, sig):
-    if p and p.poll() is None:
+def kill_group(p, force=False):
+    """Encerra o agente e tudo o que ele abriu."""
+    if p and p.poll() is None and WINDOWS:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, **NEW_GROUP)
+    elif p and p.poll() is None:
         try:
-            os.killpg(p.pid, sig)
+            os.killpg(p.pid, signal.SIGKILL if force else signal.SIGTERM)
         except ProcessLookupError:
             pass
 
@@ -973,9 +1029,9 @@ def stop_chat(d):
         if not r["busy"]:
             return {}
         r["stopped"], p = True, r["proc"]
-    kill_group(p, signal.SIGTERM)
+    kill_group(p)
     if p:
-        t = threading.Timer(5, kill_group, (p, signal.SIGKILL))
+        t = threading.Timer(5, kill_group, (p, True))
         t.daemon = True
         t.start()
     return {}
@@ -1018,7 +1074,7 @@ def run_btw(aid, r, key, cmd, cwd, text):
     try:
         p = r["btw"][key] = subprocess.Popen(
             cmd, cwd=cwd, env=child_env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, encoding="utf-8", errors="replace", start_new_session=True)
+            text=True, encoding="utf-8", errors="replace", **NEW_GROUP)
         out, err = p.communicate(text, timeout=180)
         try:
             j = json.loads(out)
@@ -1029,7 +1085,7 @@ def run_btw(aid, r, key, cmd, cwd, text):
             reply = err.strip()[-400:]
         reply = reply or "O Claude terminou sem resposta."
     except subprocess.TimeoutExpired:
-        kill_group(p, signal.SIGKILL)
+        kill_group(p, True)
         reply = "A pergunta paralela demorou demais e foi cancelada."
     except Exception as e:                        # noqa: BLE001
         reply = f"Falha na pergunta paralela: {e}"
@@ -1201,11 +1257,15 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = not WINDOWS             # no Windows, essa opcao deixaria dois servidores na mesma porta
+
+
 def main():
     DATA.mkdir(parents=True, exist_ok=True)
     DATA.chmod(0o700)
     try:
-        srv = ThreadingHTTPServer((HOST, PORT), H)
+        srv = Server((HOST, PORT), H)
     except OSError:
         print(f"Porta {PORT} ja em uso (o servidor provavelmente ja esta rodando).")
         sys.exit(0)
@@ -1223,7 +1283,7 @@ def main():
     for r in list(RT.values()):                   # encerrando: nao deixa agentes orfaos
         r["stopped"] = True
         for p in (r["proc"], *r["btw"].values()):
-            kill_group(p, signal.SIGTERM)
+            kill_group(p)
     PID_FILE.unlink(missing_ok=True)
     sys.stdout.flush()
     os._exit(0)

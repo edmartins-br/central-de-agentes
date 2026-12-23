@@ -1,0 +1,72 @@
+"""Teste do servidor ligado, com o falso Claude. Uso: teste.py PORTA PASTA_DE_TRABALHO"""
+import array, io, json, re, sys, time, urllib.error, urllib.request, wave
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+URL, WORK = f"http://localhost:{sys.argv[1]}", sys.argv[2]
+TOKEN = json.loads(re.search(r"const TOKEN = (\"[^\"]+\")", urllib.request.urlopen(URL).read().decode())[1])
+
+
+def raw(path, data, **headers):
+    return urllib.request.urlopen(urllib.request.Request(URL + path, data, {"X-Token": TOKEN, "Origin": URL, **headers})).read()
+
+
+def call(route, /, **d):
+    return json.loads(raw(route, json.dumps(d).encode()))
+
+
+def events(aid, kind):
+    return [e for e in call("/poll", id=aid, since=0)["events"] if e["type"] == kind]
+
+
+def wait(what, test, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        got = test()
+        if got:
+            print("ok  ", what, flush=True)
+            return got
+        time.sleep(0.2)
+    print(json.dumps(call("/poll", id=dev, since=0), ensure_ascii=False, indent=1))
+    sys.exit(f"FALHOU: {what}")
+
+
+here = call("/browse", path=f'"{WORK}"')
+wait("abre pasta com espaço e acento", lambda: here["path"])
+dev = call("/agent/save", name="Dev", cwd=WORK, mode="acceptEdits")["id"]
+jur = call("/agent/save", name="Jurídico", cwd=WORK, mode="auto")["id"]
+if "\\" in here["path"] or here["drives"]:
+    wait("lista as unidades do Windows", lambda: any(u["name"] == "C:" for u in here["drives"]))
+    wait("abre C:\\", lambda: call("/browse", path="C:\\")["dirs"])
+
+name = json.loads(raw("/upload", b"conteudo", **{"X-Agent": dev, "X-Name": "contrato%20%C3%A1.txt"}))["name"]
+call("/chat", id=dev, text="Olá, ação!", files=[name])
+wait("conversa com acento e anexo", lambda: any("Olá, ação!" in e["text"] and name in e["text"] for e in events(dev, "done")))
+call("/chat", id=dev, text="PERMISSAO")
+key = wait("pedido de aprovação", lambda: events(dev, "ask"))[0]["key"]
+call("/answer", id=dev, key=key, allow=True)
+wait("aprovação chega ao agente", lambda: any(e["text"] == "permissão: allow" for e in events(dev, "done")))
+call("/btw", id=dev, text="pergunta")
+wait("pergunta paralela", lambda: any(e["text"] == "resposta paralela" for e in events(dev, "btw_done")))
+call("/chat", id=jur, text="PERGUNTE")
+wait("um agente fala com o outro", lambda: any((e.get("peer") or {}).get("kind") == "resposta" for e in events(jur, "user")))
+
+from server import alive                          # noqa: E402 - mesma verificacao usada pelo servidor
+call("/chat", id=dev, text="FILHO")
+pid = int(wait("programa aberto pelo agente", lambda: [e for e in events(dev, "assistant") if e["text"].startswith("filho")])[0]["text"].split()[1])
+assert alive(pid)
+call("/stop", id=dev)
+wait("Parar encerra o agente e o que ele abriu", lambda: not alive(pid) and not any(a["busy"] for a in call("/poll")["agents"]))
+
+w = wave.open(io.BytesIO(raw("/tts", json.dumps({"text": "Bom dia, a instalação funcionou."}).encode())))
+x, k = array.array("h", w.readframes(w.getnframes())), w.getframerate() / 16000
+heard = json.loads(raw("/stt", array.array("h", (x[int(i * k)] for i in range(int(len(x) / k)))).tobytes()))["text"]
+print("     ouviu:", heard)
+wait("voz e escuta", lambda: "funcionou" in heard.lower())
+try:
+    urllib.request.urlopen(urllib.request.Request(URL + "/chat", b"{}", {"Origin": URL}))
+    sys.exit("FALHOU: aceitou pedido sem token")
+except urllib.error.HTTPError as e:
+    assert e.code == 403
+print("Tudo certo.")

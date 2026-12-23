@@ -634,7 +634,7 @@ function addNote(text, cls) { clearEmpty(); const d = document.createElement('di
 
 // ===================== pedidos do agente (permissão, pergunta, plano) =====================
 const cards = new Map();
-const TOOL_PT = { Bash: 'executar um comando', Edit: 'alterar um arquivo', Write: 'gravar um arquivo', NotebookEdit: 'alterar um notebook', Read: 'ler um arquivo', WebFetch: 'abrir uma página da internet', WebSearch: 'pesquisar na internet' };
+const TOOL_PT = { Bash: 'executar um comando', PowerShell: 'executar um comando', Edit: 'alterar um arquivo', Write: 'gravar um arquivo', NotebookEdit: 'alterar um notebook', Read: 'ler um arquivo', WebFetch: 'abrir uma página da internet', WebSearch: 'pesquisar na internet' };
 function addAsk(ev) {
   clearEmpty(); toolsEl = null;
   const c = el('div', 'card ask'), head = el('b'), bar = el('div', 'bar'), agentId = cur; cards.set(ev.key, c);
@@ -757,7 +757,7 @@ function agentRow(a) {
   row.tabIndex = 0; row.setAttribute('role', 'button'); row.title = a.cwd + '\n(dois cliques renomeiam; arraste para reordenar)'; row.dataset.id = a.id;
   row.style.setProperty('--c', a.color);
   const tx = el('div', 'tx'), nm = el('div', 'nm', a.name);
-  tx.append(nm, el('div', 'st', STATES[st] || a.cwd.split('/').pop()));
+  tx.append(nm, el('div', 'st', STATES[st] || a.cwd.split(/[\\/]/).filter(Boolean).pop() || a.cwd));
   const dot = el('span', 'dot ' + st); if (st) dot.title = STATES[st];
   row.append(el('div', 'ic', a.icon), tx, dot);
   row.onclick = () => { if (!renaming) select(a.id); };
@@ -969,7 +969,8 @@ async function openDir(path, session = '') {
     const box = $('d_dirs'); box.textContent = '';
     const add = (label, p) => { const b = el('button', '', label); b.onclick = () => openDir(p); box.append(b); };
     if (d.parent) add('⬑ voltar uma pasta', d.parent);
-    for (const n of d.dirs) add('📁 ' + n, (d.path === '/' ? '' : d.path) + '/' + n);
+    for (const n of d.dirs) add('📁 ' + n, d.path.replace(/[\\/]$/, '') + (d.path.includes('\\') ? '\\' : '/') + n);
+    for (const u of d.drives || []) add('💽 ' + u.name, u.path);
     box.scrollTop = 0; $('d_info').textContent = d.claude_md ? '✓ Esta pasta tem CLAUDE.md' : ''; drawSessions();
   } catch (e) { $('dlgErr').textContent = e.message; }
 }

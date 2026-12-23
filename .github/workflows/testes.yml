@@ -1,0 +1,103 @@
+# Testa a instalação do zero e o funcionamento em cada sistema, com um Claude falso (sem conta).
+name: Testes
+on:
+  push:
+    branches: [main, windows]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./linux/instalar.sh
+      - name: Testar
+        run: |
+          mkdir -p "$HOME/pasta ção" ~/bin
+          printf '#!/bin/sh\nexec python3 "%s/testes/falso_claude.py" "$@"\n' "$PWD" > ~/bin/claude && chmod +x ~/bin/claude
+          export CENTRAL_CLAUDE=~/bin/claude
+          ./linux/abrir.sh --so-servidor
+          python3 -B testes/teste.py 8771 "$HOME/pasta ção"
+          ./linux/encerrar.sh
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pasta com espaço
+      - name: Instalar
+        shell: cmd
+        working-directory: pasta com espaço
+        run: windows\Instalar.bat -Sim
+      - name: Testar
+        shell: powershell
+        working-directory: pasta com espaço
+        run: |
+          $py = "$HOME\.voz-local-venv\Scripts\python.exe"
+          New-Item -ItemType Directory -Force "$HOME\pasta ção" | Out-Null
+          Copy-Item testes\falso_claude.py "$HOME\.voz-local-venv\Lib\site-packages\"
+          & $py -c "from pip._vendor.distlib.scripts import ScriptMaker as S; m=S(None, r'$env:RUNNER_TEMP'); m.variants={''}; m.make('claude = falso_claude:main')"
+          $env:CENTRAL_CLAUDE = "$env:RUNNER_TEMP\claude.exe"
+          $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Central de Agentes.lnk')
+          "Icone: $($lnk.TargetPath) $($lnk.Arguments)"
+          Start-Process $lnk.TargetPath $lnk.Arguments -Wait:$false
+          $fim = (Get-Date).AddSeconds(60)
+          while ((Get-Date) -lt $fim -and -not (Test-NetConnection 127.0.0.1 -Port 8771 -InformationLevel Quiet -WarningAction SilentlyContinue)) { Start-Sleep 1 }
+          Start-Sleep 5
+          $janela = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '--app=http://localhost:8771' }
+          if (-not $janela) { Get-Content "$HOME\.central-de-agentes\servidor.log"; throw 'O icone nao abriu a janela' }
+          & $py -B testes\teste.py 8771 "$HOME\pasta ção"
+          if ($LASTEXITCODE) { Get-Content "$HOME\.central-de-agentes\servidor.log"; throw 'teste falhou' }
+          & $py -I windows\abrir.py --so-servidor
+          $n = @(Get-NetTCPConnection -LocalPort 8771 -State Listen).Count; if ($n -ne 1) { throw "servidores: $n" }
+          & $py -I windows\encerrar.py
+          Start-Sleep 1
+          if (Get-NetTCPConnection -LocalPort 8771 -State Listen -ErrorAction SilentlyContinue) { throw 'nao desligou' }
+          & $py -I windows\encerrar.py
+      - name: Testar com o Claude Code de verdade (sem login)
+        shell: powershell
+        working-directory: pasta com espaço
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          $py = "$HOME\.voz-local-venv\Scripts\python.exe"
+          & $py -I windows\abrir.py --so-servidor
+          Get-Content "$HOME\.central-de-agentes\servidor.log" -Tail 1
+          & $py -B testes\teste_sem_login.py 8771 "$HOME\pasta ção"
+          $c = $LASTEXITCODE
+          & $py -I windows\encerrar.py
+          exit $c
+
+  windows-wsl:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pasta com espaço
+      - uses: Vampire/setup-wsl@v6
+        with:
+          distribution: Ubuntu-24.04
+      - name: Instalar
+        shell: cmd
+        working-directory: pasta com espaço
+        run: windows-wsl\Instalar.bat -Sim
+      - name: Testar
+        shell: powershell
+        working-directory: pasta com espaço
+        run: |
+          wsl.exe -e bash -c 'mkdir -p /root/.local/bin "/root/pasta ção"; cp testes/falso_claude.py /root/falso_claude.py; printf "#!/bin/sh\nexec python3 /root/falso_claude.py \"\$@\"\n" > /root/.local/bin/claude; chmod +x /root/.local/bin/claude; /root/.local/bin/claude --version'
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows-wsl\abrir.ps1 -SoServidor
+          if ($LASTEXITCODE) { wsl.exe -e bash -c 'cat /root/.central-de-agentes/servidor.log'; throw 'nao abriu' }
+          (Invoke-WebRequest http://localhost:8771/ -UseBasicParsing).StatusCode
+          wsl.exe -e bash -c 'python3 -B testes/teste.py 8771 "/root/pasta ção"'
+          if ($LASTEXITCODE) { wsl.exe -e bash -c 'cat /root/.central-de-agentes/servidor.log'; throw 'teste falhou' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows-wsl\encerrar.ps1
+          Start-Sleep 2
+          try { Invoke-WebRequest http://localhost:8771/ -UseBasicParsing -TimeoutSec 3 | Out-Null; $ligado = $true } catch { $ligado = $false }
+          if ($ligado) { throw 'nao desligou' }
+          exit 0
