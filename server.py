@@ -11,12 +11,14 @@ Seguranca: escuta so em 127.0.0.1; valida o cabecalho Host (anti DNS rebinding);
 exige o token da pagina + Origin do proprio servidor. Em disco ficam so os cadastros dos agentes; as mensagens
 sao lidas das conversas que o proprio Claude Code ja guarda em ~/.claude/projects.
 """
-import base64, glob, hashlib, hmac, io, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, uuid
+import base64, glob, hashlib, hmac, io, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, urllib.request, uuid
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+VERSION = "1.2.0"
+RELEASES = "https://github.com/edmartins-br/central-de-agentes/releases"
 HOST, PORT = "127.0.0.1", int(os.environ.get("CENTRAL_PORT", "8771"))
 ROOT = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -223,23 +225,60 @@ def tool_summary(block):
 
 
 # ---------------------------------------------------------------- ajustes e imagens
-SETTINGS = {"images": True}                       # mostrar imagens na conversa (vale para todos os agentes)
+SETTINGS = {"images": True, "updates": True}      # mostrar imagens na conversa; avisar quando sair versao nova
 IMAGE_NAME = re.compile(r"[0-9a-f]{40}\.(png|jpg|gif|webp)")
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
 
 def load_settings():
     try:
-        SETTINGS["images"] = json.loads((DATA / "ajustes.json").read_text(encoding="utf-8"))["images"] is not False
-    except (OSError, ValueError, KeyError, TypeError):
+        saved = json.loads((DATA / "ajustes.json").read_text(encoding="utf-8"))
+        SETTINGS.update({k: saved.get(k) is not False for k in SETTINGS})
+    except (OSError, ValueError, AttributeError):
         pass
 
 
 def set_settings(d):
     with LOCK:
-        SETTINGS["images"] = d.get("images") is True
+        SETTINGS.update({k: d[k] is True for k in SETTINGS if k in d})
         (DATA / "ajustes.json").write_text(json.dumps(SETTINGS))
+    if "updates" in d:
+        CHECK_NOW.set()
     return dict(SETTINGS)
+
+
+# ---------------------------------------------------------------- aviso de versao nova
+LATEST, CHECK_NOW = {"version": ""}, threading.Event()
+
+
+def newer(a, b):
+    return tuple(map(int, a.split("."))) > tuple(map(int, b.split(".")))
+
+
+def check_update():
+    """Pergunta ao GitHub qual e a ultima versao publicada. Nao envia nada do usuario."""
+    try:                                          # /latest redireciona para /tag/v1.2.3
+        req = urllib.request.Request(RELEASES + "/latest", method="HEAD", headers={"User-Agent": "central-de-agentes"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            m = re.search(r"/releases/tag/v(\d{1,4}\.\d{1,4}\.\d{1,4})$", r.geturl())
+    except (OSError, ValueError):                 # sem internet: tenta na proxima
+        return
+    if m:
+        LATEST["version"] = m[1]
+
+
+def watch_updates():
+    CHECK_NOW.wait(15)                            # nao disputa com a abertura
+    while True:
+        CHECK_NOW.clear()
+        if SETTINGS["updates"]:
+            check_update()
+        CHECK_NOW.wait(6 * 3600)
+
+
+def update_info():
+    v = LATEST["version"]
+    return {"version": v, "url": f"{RELEASES}/tag/v{v}"} if v and SETTINGS["updates"] and newer(v, VERSION) else None
 
 
 STOP = {"server": None, "again": False}            # again: ligar de novo depois de desligar
@@ -638,7 +677,7 @@ def poll(d):
     with LOCK:
         a = next((x for x in AGENTS if x["id"] == aid), None)
         out = {"events": [], "last": SEQ[0], "partial": "", "queue": [], "agents": [],
-               "settings": dict(SETTINGS)}
+               "settings": dict(SETTINGS), "version": VERSION, "update": update_info()}
         if a:
             ensure_history(a)
             r = rt(aid)
@@ -1323,6 +1362,7 @@ def main():
     load_agents()
     PID_FILE.write_text(str(os.getpid()))
     threading.Thread(target=preload, daemon=True).start()
+    threading.Thread(target=watch_updates, daemon=True).start()
 
     def quit_(*_):
         threading.Thread(target=srv.shutdown, daemon=True).start()

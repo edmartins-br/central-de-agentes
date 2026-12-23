@@ -57,6 +57,18 @@ wait("pergunta paralela", lambda: any(e["text"] == "resposta paralela" for e in 
 call("/chat", id=jur, text="PERGUNTE")
 wait("um agente fala com o outro", lambda: any((e.get("peer") or {}).get("kind") == "resposta" for e in events(jur, "user")))
 
+import server                                     # noqa: E402
+real = server.RELEASES
+server.check_update()
+wait("consulta a última versão no GitHub", lambda: re.fullmatch(r"\d+\.\d+\.\d+", server.LATEST["version"]))
+server.LATEST["version"] = "99.10.0"
+assert server.update_info() == {"version": "99.10.0", "url": real + "/tag/v99.10.0"} and server.newer("1.10.0", "1.9.0")
+server.LATEST["version"] = server.VERSION
+assert server.update_info() is None
+call("/settings", updates=False)
+assert call("/poll")["settings"] == {"images": True, "updates": False}      # mudar um ajuste nao mexe no outro
+call("/settings", updates=True)
+
 from server import alive                          # noqa: E402 - mesma verificacao usada pelo servidor
 call("/chat", id=dev, text="FILHO")
 pid = int(wait("programa aberto pelo agente", lambda: [e for e in events(dev, "assistant") if e["text"].startswith("filho")])[0]["text"].split()[1])

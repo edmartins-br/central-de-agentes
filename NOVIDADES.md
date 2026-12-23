@@ -4,6 +4,9 @@ Para atualizar, siga o guia do seu sistema: [Windows](https://github.com/edmarti
 [Windows com WSL](https://github.com/edmartins-br/central-de-agentes/blob/main/windows-wsl/README.md#atualizar) ou
 [Linux](https://github.com/edmartins-br/central-de-agentes/blob/main/linux/README.md#atualizar). Seus agentes e conversas são mantidos.
 
+## 1.2.0
+- **Aviso de versão nova:** quando sair uma atualização, a Central mostra um aviso embaixo da lista de agentes, com o link para baixar. Dá para desligar em 🎨 Ajustes → Servidor.
+
 ## 1.1.0
 - **Modelo do Claude por agente:** veja qual modelo cada agente está usando e troque na lista ao lado do microfone. A troca vale só para aquele agente, a partir da próxima resposta, e a conversa continua.
 - **Reiniciar a Central** por um botão, em 🎨 Ajustes.

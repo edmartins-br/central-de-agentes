@@ -80,6 +80,7 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 - **Voz:** voz padrão, velocidade, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
 - **Avisos:** voz, som ou nada quando outro agente termina.
 - **Imagens:** se os agentes mostram prints na conversa.
+- **Servidor:** aviso de versão nova e botão para reiniciar a Central.
 - **Aparência:** 7 temas prontos, cores, contraste, tamanho da letra e imagem de fundo.
 
 **Na lateral:** círculo girando, trabalhando; ponto azul, terminou; ponto laranja, esperando você; ponto vermelho, erro.
@@ -121,6 +122,8 @@ No Automático, quem julga o que é arriscado é o próprio agente. Para trabalh
   alterem e mantenha cópias do que for importante.
 - A voz e o reconhecimento de fala rodam no seu computador. As mensagens e o que os agentes leem são enviados à
   Anthropic pelo Claude Code, como no uso normal dele.
+- Para avisar de versões novas, a Central consulta a página do projeto no GitHub, sem enviar nada das conversas. Dá para
+  desligar em **🎨 Ajustes → Servidor**.
 - A Central só atende no próprio computador (`127.0.0.1`). Não a exponha na internet.
 - Não envie senhas nas mensagens: elas ficam gravadas na conversa.
 
