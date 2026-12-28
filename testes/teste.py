@@ -87,7 +87,7 @@ wait("Parar encerra o agente e o que ele abriu", lambda: not alive(pid) and not 
 w = wave.open(io.BytesIO(raw("/tts", json.dumps({"text": "Bom dia, a instalação funcionou."}).encode())))
 x, k = array.array("h", w.readframes(w.getnframes())), w.getframerate() / 16000
 heard = json.loads(raw("/stt", array.array("h", (x[int(i * k)] for i in range(int(len(x) / k)))).tobytes()))["text"]
-print("     ouviu:", heard)
+print(f"     ouviu: {heard} ({len(x) / w.getframerate():.1f} s de áudio, volume máximo {max(map(abs, x), default=0)})")
 wait("voz e escuta", lambda: "funcionou" in heard.lower())
 try:
     urllib.request.urlopen(urllib.request.Request(URL + "/chat", b"{}", {"Origin": URL}))
