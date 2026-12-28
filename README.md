@@ -61,6 +61,7 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 |---|---|
 | Falar | **Ctrl+Espaço** ou 🎤. A mensagem é enviada quando você para de falar |
 | Conversar sem as mãos | Marque **Conversa contínua**: o microfone reabre depois de cada resposta |
+| Conversar em inglês | Escolha uma voz em inglês em **🎨 Ajustes → Voz** ou, para um agente só, em **⚙ Agente**. A Central passa a ouvir em inglês, e o agente responde no idioma em que você escrever |
 | Calar a voz | **Parar áudio**, ou desmarque **Falar respostas** |
 | Trocar de agente | Clique nele, use **Alt+1** a **Alt+9** ou diga "falar com o jurídico da padaria" |
 | Renomear um agente | Dois cliques no nome |
@@ -78,10 +79,10 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 | Tirar um agente da lista | **⚙ Agente → Arquivar** (dá para desfazer) ou **Excluir**. A pasta e a conversa não são apagadas |
 
 **Em 🎨 Ajustes** você escolhe:
-- **Voz:** voz padrão, velocidade, pronúncia dos termos em inglês, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
+- **Voz:** voz padrão (português ou inglês), idioma da sua fala, velocidade, pronúncia dos termos em inglês, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
 - **Avisos:** voz, som ou nada quando outro agente termina.
 - **Imagens:** se os agentes mostram prints na conversa.
-- **Servidor:** aviso de versão nova e botão para reiniciar a Central.
+- **Servidor:** aviso de versão nova, busca manual de atualizações e botão para reiniciar a Central.
 - **Aparência:** 7 temas prontos, cores, contraste, tamanho da letra e imagem de fundo.
 
 **Na lateral:** círculo girando, trabalhando; ponto azul, terminou; ponto laranja, esperando você; ponto vermelho, erro.

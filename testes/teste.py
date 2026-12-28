@@ -73,6 +73,8 @@ assert marked("Fiz o merge do branch e abri o pull request no GitHub.") == ["mer
 assert marked("O time come a base de dados; use a ferramenta e compare os casos.") == []
 assert marked("The server is running in the main branch.") == ["The server is running in the main branch"]
 assert server.hybrid("commitar") == ("commit", "ar") and server.hybrid("trabalhar") is None
+assert [server.reading_language(*x) for x in (("Fiz o merge do branch.", "pf_dora"), ("The tests are passing now.", "pf_dora"),
+        ("The tests are passing now.", "bf_emma"), ("A mensagem chegou ao agente.", "af_heart"))] == ["mix", "en-us", "en-gb", "mix"]
 print("ok   separa inglês de português")
 
 phon = lambda t, lang: f"<{lang}:{t}>".replace("zuzu", "zuzˈu")
@@ -84,11 +86,19 @@ assert alive(pid)
 call("/stop", id=dev)
 wait("Parar encerra o agente e o que ele abriu", lambda: not alive(pid) and not any(a["busy"] for a in call("/poll")["agents"]))
 
-w = wave.open(io.BytesIO(raw("/tts", json.dumps({"text": "Bom dia, a instalação funcionou."}).encode())))
-x, k = array.array("h", w.readframes(w.getnframes())), w.getframerate() / 16000
-heard = json.loads(raw("/stt", array.array("h", (x[int(i * k)] for i in range(int(len(x) / k)))).tobytes()))["text"]
-print(f"     ouviu: {heard} ({len(x) / w.getframerate():.1f} s de áudio, volume máximo {max(map(abs, x), default=0)})")
-wait("voz e escuta", lambda: "funcionou" in heard.lower())
+def hear(text, voice, lang):
+    w = wave.open(io.BytesIO(raw("/tts", json.dumps({"text": text, "voice": voice}).encode())))
+    x, k = array.array("h", w.readframes(w.getnframes())), w.getframerate() / 16000
+    got = json.loads(raw("/stt", array.array("h", (x[int(i * k)] for i in range(int(len(x) / k)))).tobytes(), **{"X-Lang": lang}))["text"]
+    print(f"     ouviu: {got} ({len(x) / w.getframerate():.1f} s de áudio, volume máximo {max(map(abs, x), default=0)})")
+    return got.lower()
+
+
+assert call("/update/check")["current"] == server.VERSION
+heard = hear("Bom dia, a instalação funcionou.", "pf_dora", "pt")
+wait("voz e escuta", lambda: "funcionou" in heard)
+heard = hear("Good morning, please check the weather in the city.", "af_heart", "en")
+wait("voz e escuta em inglês", lambda: "weather" in heard)
 try:
     urllib.request.urlopen(urllib.request.Request(URL + "/chat", b"{}", {"Origin": URL}))
     sys.exit("FALHOU: aceitou pedido sem token")

@@ -44,7 +44,7 @@ if (-not (Test-Path $py)) {
     Conferir 'Não consegui criar o ambiente Python.'
 }
 & $py -m pip install --quiet --upgrade pip
-& $py -m pip install --quiet kokoro-onnx soundfile numpy sherpa-onnx wordfreq
+& $py -m pip install --quiet kokoro-onnx soundfile numpy "sherpa-onnx>=2.0.4" wordfreq
 Conferir 'Não consegui instalar as bibliotecas de voz.'
 
 Write-Host '== 2/4 voz (cerca de 120 MB)'

@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 RELEASES = "https://github.com/edmartins-br/central-de-agentes/releases"
 HOST, PORT = "127.0.0.1", int(os.environ.get("CENTRAL_PORT", "8771"))
 ROOT = Path(__file__).resolve().parent
@@ -30,7 +30,10 @@ USER_NAME = os.environ.get("VOZ_USER_NAME") or HOME.name.capitalize()
 TOKEN = secrets.token_urlsafe(24)
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 ORIGINS = {f"http://{h}" for h in HOSTS}
-VOICES = {"pf_dora": "Dora (feminina)", "pm_alex": "Alex (masculina)", "pm_santa": "Santa (masculina)"}
+VOICES = {"pf_dora": "Dora (feminina)", "pm_alex": "Alex (masculina)", "pm_santa": "Santa (masculina)",
+          "af_heart": "Inglês (EUA): Heart, feminina", "af_bella": "Inglês (EUA): Bella, feminina",
+          "am_michael": "Inglês (EUA): Michael, masculina", "am_fenrir": "Inglês (EUA): Fenrir, masculina",
+          "bf_emma": "Inglês (britânico): Emma, feminina", "bm_george": "Inglês (britânico): George, masculina"}
 MODES = {"auto": "Automático: faz sozinho e me pergunta quando precisar de aprovação",
          "acceptEdits": "Edita arquivos sozinho; pergunta antes da maioria dos comandos",
          "manual": "Restrito: pergunta antes de editar ou executar", "plan": "Planejamento: só lê e propõe um plano"}
@@ -102,7 +105,8 @@ def system_prompt(a):
         "A página renderiza markdown e lê a resposta final em voz alta; a mensagem pode ter vindo de reconhecimento "
         "de fala, então releve pequenos erros de transcrição. Regras de formato: "
         "(1) a voz não lê tabelas nem blocos de código, então a resposta final deve ter sempre ao menos uma frase "
-        "em texto corrido resumindo o essencial; (2) respostas curtas e diretas. "
+        "em texto corrido resumindo o essencial; (2) respostas curtas e diretas; (3) responda no idioma em que o usuário "
+        "escrever, português ou inglês. "
         "Pedidos de permissão aparecem na tela com botões de permitir e negar. Se uma ação for negada, diga em uma "
         "frase o que precisa, sem tentar contornar; o usuário pode mudar a permissão nas configurações do agente."
         " Para falar com os outros agentes da Central, use as ferramentas mcp__central__listar_agentes e "
@@ -256,15 +260,24 @@ def newer(a, b):
 
 
 def check_update():
-    """Pergunta ao GitHub qual e a ultima versao publicada. Nao envia nada do usuario."""
+    """Pergunta ao GitHub qual e a ultima versao publicada. Nao envia nada do usuario. Devolve se conseguiu."""
     try:                                          # /latest redireciona para /tag/v1.2.3
         req = urllib.request.Request(RELEASES + "/latest", method="HEAD", headers={"User-Agent": "central-de-agentes"})
         with urllib.request.urlopen(req, timeout=10) as r:
             m = re.search(r"/releases/tag/v(\d{1,4}\.\d{1,4}\.\d{1,4})$", r.geturl())
     except (OSError, ValueError):                 # sem internet: tenta na proxima
-        return
+        return False
     if m:
         LATEST["version"] = m[1]
+    return bool(m)
+
+
+def manual_check(d):
+    """Botao Procurar atualizacoes: consulta na hora, mesmo com o aviso automatico desligado."""
+    if not check_update():
+        raise ApiError(502, "Não consegui consultar o GitHub. Confira a internet e tente de novo.")
+    v = LATEST["version"]
+    return {"current": VERSION, "version": v, "new": newer(v, VERSION), "url": f"{RELEASES}/tag/v{v}"}
 
 
 def watch_updates():
@@ -1126,7 +1139,7 @@ def stop_chat(d):
 
 
 # ---------------------------------------------------------------- pergunta paralela (/btw)
-BTW_PROMPT = ("[Pergunta paralela (/btw). Responda em poucas frases, só com o que já está no contexto desta conversa: "
+BTW_PROMPT = ("[Pergunta paralela (/btw). Responda em poucas frases, no idioma da pergunta, só com o que já está no contexto desta conversa: "
               "aqui você não tem ferramentas. O trabalho principal segue em outro processo: ação sem resultado ainda está em andamento, não foi interrompida. "
               "Não continue a tarefa em andamento. Se não souber, diga.]\n\n")
 
@@ -1379,9 +1392,20 @@ def to_phonemes(text, say):
     return held[0] + "".join(s + h for s, h in zip(sounds, held[1:]))
 
 
+def reading_language(text, voice):
+    """Idioma para ler o texto todo, ou 'mix' para portugues com trechos em ingles."""
+    found = [word_language(w.lower()) for w in WORD.findall(text)]
+    en, pt = found.count("en"), found.count("pt")
+    if voice[0] in "ab":                          # vozes inglesas: a = EUA, b = Reino Unido
+        return "mix" if pt > en else "en-gb" if voice[0] == "b" else "en-us"
+    if not SETTINGS["english"]:
+        return "pt-br"
+    return "en-us" if en >= 3 and not pt else "mix"
+
+
 def synth(text, voice, speed):
-    english = SETTINGS["english"]
-    key = hashlib.sha1(f"{voice}|{speed}|{english}|{text}".encode()).hexdigest()
+    lang = reading_language(text, voice)
+    key = hashlib.sha1(f"{voice}|{speed}|{lang}|{text}".encode()).hexdigest()
     with _tts_lock:
         if key in _cache:
             _cache.move_to_end(key)
@@ -1390,10 +1414,10 @@ def synth(text, voice, speed):
         k = get_kokoro()
         sounds = None
         try:
-            sounds = to_phonemes(text, k.tokenizer.phonemize) if english else None
+            sounds = to_phonemes(text, k.tokenizer.phonemize) if lang == "mix" else None
         except Exception as e:                    # noqa: BLE001 - a pronuncia nunca pode calar a voz
             print(f"Pronuncia em ingles falhou: {e}", flush=True)
-        samples, sr = k.create(sounds or text, voice=voice, speed=speed, lang="pt-br", is_phonemes=bool(sounds))
+        samples, sr = k.create(sounds or text, voice=voice, speed=speed, lang="pt-br" if lang == "mix" else lang, is_phonemes=bool(sounds))
         buf = io.BytesIO()
         sf.write(buf, samples, sr, format="WAV", subtype="PCM_16")
         _cache[key] = buf.getvalue()
@@ -1417,7 +1441,7 @@ def get_asr():
     return _asr
 
 
-def transcribe(pcm16):
+def transcribe(pcm16, lang="pt"):
     """pcm16: int16 little-endian, mono, 16 kHz. Whisper aceita ~30 s por vez: corta em pedacos de 28 s."""
     import numpy as np
     x = np.frombuffer(pcm16[: len(pcm16) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0
@@ -1428,6 +1452,8 @@ def transcribe(pcm16):
         rec = get_asr()
         for i in range(0, len(x), step):
             st = rec.create_stream()
+            if lang != "pt" and hasattr(st, "set_option"):
+                st.set_option("language", lang)
             st.accept_waveform(16000, x[i:i + step])
             rec.decode_stream(st)
             out.append(st.result.text.strip())
@@ -1445,7 +1471,7 @@ def preload():
 
 # ---------------------------------------------------------------- http
 ROUTES = {"/poll": poll, "/chat": start_chat, "/stop": stop_chat, "/answer": answer, "/btw": start_btw,
-          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/reset": reset_agent, "/agent/save": save_agent,
+          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/update/check": manual_check, "/reset": reset_agent, "/agent/save": save_agent,
           "/agent/patch": patch_agent, "/agent/order": order_agents, "/agent/delete": delete_agent,
           "/folders": lambda d: {"folders": known_folders(), "home": str(HOME)},
           "/browse": lambda d: browse(d.get("path"))}
@@ -1509,7 +1535,7 @@ class H(BaseHTTPRequestHandler):
             return self._json(403, {"error": "token"})
         try:
             if self.path == "/stt":
-                return self._json(200, {"text": transcribe(self._body(limit=8_000_000))})
+                return self._json(200, {"text": transcribe(self._body(limit=8_000_000), "en" if self.headers.get("X-Lang") == "en" else "pt")})
             if self.path == "/upload":
                 name = unquote(self.headers.get("X-Name", ""))
                 return self._json(200, upload(self.headers.get("X-Agent"), name, self._body(limit=31_500_000)))

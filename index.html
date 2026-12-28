@@ -191,7 +191,7 @@
   #main #status { margin-left:0; min-width:120px; }
   button:disabled { opacity:.4; pointer-events:none; }
   #themePanel .voz label { display:flex; gap:8px; align-items:center; margin:8px 0; }
-  #themePanel .voz select { width:auto; flex:1; }
+  #themePanel .voz select { width:auto; flex:1; min-width:0; }
   .notice, .err { white-space:pre-wrap; }
   .author { display:flex; flex-wrap:wrap; gap:8px 18px; } .author a { display:inline-flex; align-items:center; gap:6px; color:var(--acc); text-decoration:none; }
   .author a:hover { text-decoration:underline; } .author svg { width:17px; height:17px; fill:currentColor; }
@@ -308,6 +308,8 @@
   <div class="sec">Voz</div>
   <div class="voz">
     <label>Voz padrão <select id="voice"></select></label>
+    <div class="hint">Com uma voz em inglês, a Central também passa a ouvir em inglês, e o agente responde no idioma em que você escrever ou falar. Dá para escolher uma voz só para um agente em ⚙ Agente.</div>
+    <label>Idioma da sua fala <select id="speech"><option value="">igual ao da voz</option><option value="pt">português</option><option value="en">inglês</option></select></label>
     <label>Velocidade <input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="1"> <span id="rv">1.0x</span></label>
     <label title="Desmarcado: o texto vai para a caixa e você revisa."><input type="checkbox" id="autosend" checked> Enviar ao parar de falar</label>
     <label title="Desmarcado: a voz lê só a resposta final."><input type="checkbox" id="early" checked> Falar enquanto o agente escreve</label>
@@ -343,7 +345,9 @@
   <div class="row"><button id="th_reset">Restaurar padrão</button></div>
   <div class="sec">Servidor</div>
   <div class="voz"><label><input type="checkbox" id="updates" disabled> Avisar quando houver versão nova</label>
-    <div class="hint">A Central consulta a página do projeto no GitHub ao abrir e a cada 6 horas. Nada das suas conversas é enviado.</div></div>
+    <div class="hint">A Central consulta a página do projeto no GitHub ao ligar e a cada 6 horas. Nada das suas conversas é enviado.</div></div>
+  <div class="row"><button id="checkUpdate">Procurar atualizações</button></div>
+  <div class="sub" id="checkResult" role="status"></div>
   <div class="row"><button id="restart">Reiniciar a Central</button></div>
   <div class="sub">Use depois de atualizar ou se algo travar. Leva alguns segundos; agentes e conversas são mantidos.</div>
   <div class="sec">Sobre</div>
@@ -437,21 +441,25 @@ function render(md) {
 }
 
 // ===================== texto -> fala =====================
-function speechText(t) {
+const isEnglish = voice => /^[ab][fm]_/.test(voice || '');
+const voiceOf = a => a?.voice || $('voice').value;
+function speechText(t, en) {
+  const say = en ? { table: 'The table is on the screen', code: 'The code is on the screen', path: 'file path', to: 'to' }
+    : { table: 'A tabela está na tela', code: 'O código está na tela', path: 'caminho do arquivo', to: 'para' };
   return t
-    .replace(/<table[\s\S]*?<\/table>/gi, ' (A tabela está na tela). ')
-    .replace(/(^|\n)\s*\|.*\|\s*(?=\n|$)(\n\s*\|.*\|\s*)*/g, ' (A tabela está na tela). ')
-    .replace(/```[\s\S]*?```/g, ' (O código está na tela). ')
+    .replace(/<table[\s\S]*?<\/table>/gi, ` (${say.table}). `)
+    .replace(/(^|\n)\s*\|.*\|\s*(?=\n|$)(\n\s*\|.*\|\s*)*/g, ` (${say.table}). `)
+    .replace(/```[\s\S]*?```/g, ` (${say.code}). `)
     .replace(/<[^>]+>/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, ' link ')
-    .replace(/\/[\w.\-]+(\/[\w.\-]+){2,}/g, ' caminho do arquivo ')
+    .replace(/\/[\w.\-]+(\/[\w.\-]+){2,}/g, ` ${say.path} `)
     .replace(/^#{1,6}\s*/gm, '')
     .replace(/(\*\*|__|\*)/g, '')
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
-    .replace(/→|->/g, ' para ')
+    .replace(/→|->/g, ` ${say.to} `)
     .replace(/!(\d{2,})/g, 'M R $1')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n+/g, '. ')
@@ -490,9 +498,9 @@ function playBlob(blob) {
 const alive = s => !!s && s.my === gen && !s.finished;
 function startSpeech(el) {
   stopAudio();
-  const voice = curAgent()?.voice || $('voice').value, parts = [], blobs = [];
+  const voice = voiceOf(curAgent()), parts = [], blobs = [];
   const s = speech = { my: ++gen, el, open: true, finished: false, wake: null,
-    push(text) { parts.push(...chunks(speechText(text))); s.kick(); },
+    push(text) { parts.push(...chunks(speechText(text, isEnglish(voice)))); s.kick(); },
     close() { s.open = false; s.kick(); },
     kick() { const w = s.wake; s.wake = null; if (w) w(); } };
   const get = i => blobs[i] ||= post('/tts', { text: parts[i], voice, speed: +$('rate').value })
@@ -838,9 +846,10 @@ function beep() {
 async function notify(a) {
   const mode = $('alertMode').value; if (mode === 'mudo' || mic.on) return;
   if (mode === 'som' || playingEl) return beep();
-  const my = gen, text = a.name + ({ error: ' teve um erro.', attention: ' está esperando você.' }[a.asks ? 'attention' : a.state] || ' terminou.');
+  const my = gen, voice = voiceOf(a), en = isEnglish(voice), what = a.asks ? 'attention' : a.state;
+  const text = a.name + (en ? { error: ' had an error.', attention: ' is waiting for you.' }[what] || ' is done.' : { error: ' teve um erro.', attention: ' está esperando você.' }[what] || ' terminou.');
   try {
-    const r = await post('/tts', { text, voice: a.voice || $('voice').value, speed: +$('rate').value }); if (!r.ok) throw 0;
+    const r = await post('/tts', { text, voice, speed: +$('rate').value }); if (!r.ok) throw 0;
     const b = await r.blob(); if (my !== gen || playingEl || mic.on) return beep(); await playBlob(b);
   } catch { beep(); }
 }
@@ -954,7 +963,7 @@ function dist(a, b) {
 }
 const alike = (a, b) => dist(a, b) <= (b.length < 4 ? 0 : b.length < 7 ? 1 : 2);
 function voiceTarget(text) {                     // devolve {agent}, {many:true} ou null (mensagem comum)
-  const m = text.trim().match(/^(?:quero |vamos )?(?:falar|fale|fala|trocar|troque|troca|mudar|mude|muda|ir|vá|vai|chamar|chame|chama)\s+(?:com|para|pra|pro|o|a)\s+(.+)$/i);
+  const m = text.trim().match(/^(?:i want to |let me |please )?(?:talk|speak|switch|change|go|move)\s+(?:to|with)\s+(?:the\s+)?(.+)$/i) || text.trim().match(/^(?:quero |vamos )?(?:falar|fale|fala|trocar|troque|troca|mudar|mude|muda|ir|vá|vai|chamar|chame|chama)\s+(?:com|para|pra|pro|o|a)\s+(.+)$/i);
   const said = m ? words(m[1]) : []; if (!said.length || said.length > 6) return null;
   const hits = visible().map(a => {
     const name = words(a.name), all = [...name, ...words(a.group)];
@@ -1103,7 +1112,7 @@ async function stopMic(mode) {
   if (!mode || !spoke) { micUi('idle'); setStatus(spoke ? 'pronto' : 'não ouvi nada'); return; }
   mic.sending = true; micUi('busy'); setStatus('transcrevendo…');
   try {
-    const r = await fetch('/stt', { method: 'POST', headers: { 'X-Token': TOKEN, 'Content-Type': 'application/octet-stream' }, body: to16k(chunks, rate).buffer });
+    const r = await fetch('/stt', { method: 'POST', headers: { 'X-Token': TOKEN, 'X-Lang': $('speech').value || (isEnglish(voiceOf(AG.find(a => a.id === target))) ? 'en' : 'pt'), 'Content-Type': 'application/octet-stream' }, body: to16k(chunks, rate).buffer });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
     const text = ((await r.json()).text || '').trim();
     if (!text) { setStatus('não entendi, tente de novo'); }
@@ -1124,6 +1133,7 @@ document.addEventListener('keydown', e => {                              // Ctrl
 for (const [k, v] of Object.entries(VOICES)) { const o = document.createElement('option'); o.value = k; o.textContent = v; $('voice').appendChild(o); }
 $('voice').value = store.get('voice', 'pf_dora'); if (!$('voice').value) $('voice').value = 'pf_dora';
 $('voice').onchange = e => store.set('voice', e.target.value);
+$('speech').value = store.get('speech', ''); $('speech').onchange = e => store.set('speech', e.target.value);
 $('rate').value = store.get('rate', '1'); $('rv').textContent = (+$('rate').value).toFixed(2).replace(/0$/, '') + 'x';
 $('rate').oninput = e => { $('rv').textContent = (+e.target.value).toFixed(2).replace(/0$/, '') + 'x'; store.set('rate', e.target.value); };
 $('alertMode').value = store.get('alert', 'voz'); $('alertMode').onchange = e => store.set('alert', e.target.value);
@@ -1202,6 +1212,14 @@ $('th_file').onchange = e => {
   };
   img.onerror = () => { URL.revokeObjectURL(url); addNote('Não consegui abrir essa imagem.', 'err'); };
   img.src = url;
+};
+$('checkUpdate').onclick = async e => {
+  const out = $('checkResult'), b = e.currentTarget; b.disabled = true; out.textContent = 'Procurando…';
+  try {
+    const d = await call('/update/check'); out.textContent = d.new ? '🆕 ' : `✓ Você já tem a versão mais nova (${d.current}).`;
+    if (d.new) { const a = el('a', '', `Versão ${d.version} disponível: ver e baixar`); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--acc2)'; out.append(a); store.set('noUpdate', ''); }
+  } catch (x) { out.textContent = x.message; }
+  b.disabled = false;
 };
 $('restart').onclick = async () => {
   const busy = AG.filter(a => a.busy).map(a => a.name);

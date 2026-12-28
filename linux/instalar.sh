@@ -25,7 +25,7 @@ if [ ! -x "$VENV/bin/pip" ]; then
   fi
 fi
 "$VENV/bin/pip" install --quiet --upgrade pip
-"$VENV/bin/pip" install --quiet kokoro-onnx soundfile numpy sherpa-onnx wordfreq
+"$VENV/bin/pip" install --quiet kokoro-onnx soundfile numpy "sherpa-onnx>=2.0.4" wordfreq
 
 echo "== 2/3 voz (Kokoro, ~120 MB) em $MODELS"
 mkdir -p "$MODELS/whisper"
