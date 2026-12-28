@@ -79,6 +79,16 @@ print("ok   separa inglês de português")
 
 phon = lambda t, lang: f"<{lang}:{t}>".replace("zuzu", "zuzˈu")
 assert server.to_phonemes("Vou commitar o merge.", phon) == "<pt-br:Vou <en-us:commit><pt-br:ar> o <en-us:merge>.>"
+call("/phone", id=dev)
+wait("abre a conversa no terminal, para o celular", lambda: info(dev)["outside"])
+try:
+    call("/chat", id=dev, text="oi")
+    sys.exit("FALHOU: aceitou mensagem com a conversa aberta no terminal")
+except urllib.error.HTTPError as e:
+    assert e.code == 409
+call("/phone/back", id=dev)
+wait("traz de volta com o que foi dito no celular", lambda: not info(dev)["outside"] and events(dev, "reload")
+     and [print("    ", e["text"]) or 1 for e in events(dev, "user") if e["text"].startswith("pelo celular: Dev")])
 from server import alive                          # noqa: E402 - mesma verificacao usada pelo servidor
 call("/chat", id=dev, text="FILHO")
 pid = int(wait("programa aberto pelo agente", lambda: [e for e in events(dev, "assistant") if e["text"].startswith("filho")])[0]["text"].split()[1])

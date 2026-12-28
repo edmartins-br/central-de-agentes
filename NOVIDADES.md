@@ -4,6 +4,9 @@ Para atualizar, siga o guia do seu sistema: [Windows](https://github.com/edmarti
 [Windows com WSL](https://github.com/edmartins-br/central-de-agentes/blob/main/windows-wsl/README.md#atualizar) ou
 [Linux](https://github.com/edmartins-br/central-de-agentes/blob/main/linux/README.md#atualizar). Seus agentes e conversas são mantidos.
 
+## 1.5.0
+- **Continuar no celular:** o botão 📱 Celular abre a conversa do agente no terminal, com o acesso remoto do Claude Code ligado, para você seguir pelo app do Claude. Na volta, **Trazer de volta** fecha o terminal, e a Central mostra o que foi feito.
+
 ## 1.4.0
 - **Conversar em inglês:** seis vozes em inglês (EUA e britânico). Com uma delas, a Central também ouve em inglês, e o agente responde no idioma em que você escrever ou falar. Vale para todos (🎨 Ajustes → Voz) ou só para um agente (⚙ Agente). Os botões e menus continuam em português.
 - **Ajustes de cara nova:** três abas (Voz, Aparência e Geral), temas em miniatura e opções avançadas recolhidas.

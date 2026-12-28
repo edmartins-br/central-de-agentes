@@ -212,7 +212,8 @@
   .ag input { width:100%; font:inherit; font-size:14px; background:var(--bg); color:var(--fg); border:1px solid var(--acc); border-radius:4px; }
   .dot { width:10px; height:10px; border-radius:50%; flex:none; }
   .dot.busy { border:2px solid var(--acc2); border-top-color:transparent; animation:spin .9s linear infinite; }
-  .dot.attention { background:var(--acc2); } .dot.error { background:var(--err); } .dot.unread { background:var(--acc); }
+  .dot.attention { background:var(--acc2); } .dot.error { background:var(--err); } .dot.unread { background:var(--acc); } .dot.outside { border:2px solid var(--acc); }
+  #away { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:13.5px; color:var(--acc2); } #away[hidden] { display:none; }
   #who { min-width:0; max-width:360px; margin-right:auto; }
   #who b { display:block; font-size:16px; } #who small { display:block; color:var(--muted); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:rtl; text-align:left; }
   #model { flex:none; width:154px; height:36px; text-overflow:ellipsis; } #model:disabled { opacity:.5; }
@@ -283,12 +284,13 @@
   <label title="Depois que o agente termina de falar, o microfone abre de novo."><input type="checkbox" id="cont"> Conversa contínua</label>
   <button id="mute">Parar áudio</button>
   <button id="editAgent" title="Nome, pasta, conversa, permissão e voz">⚙ Agente</button>
+  <button id="phone" title="Abre esta conversa no terminal, com acesso pelo app do Claude no celular">📱 Celular</button>
   <button id="reset" title="Este agente começa uma conversa do zero">Recomeçar</button>
   <button id="themeBtn" title="Voz, avisos, cores e imagem de fundo">🎨 Ajustes</button>
 </header>
 <div id="chat"><div class="wrap" id="log"></div></div>
 <form id="form">
-  <div id="tray"><div id="queue"></div><div id="files"></div></div>
+  <div id="tray"><div id="away" hidden><span>📱 Esta conversa está aberta no terminal ou no celular.</span><button id="back" type="button">Trazer de volta</button></div><div id="queue"></div><div id="files"></div></div>
   <div class="inwrap">
     <button id="attach" type="button" title="Anexar arquivos (ou arraste para a janela, ou cole uma imagem)" aria-label="Anexar arquivos">📎</button>
     <button id="btw" type="button" title="Pergunta paralela: não interrompe o agente nem entra na conversa">/btw</button>
@@ -790,8 +792,8 @@ function select(id) {
   cur = id; store.set('cur', id); since = 0; first = true; clearLog(id ? 'Carregando…' : '');
   $('input').value = drafts[id] || ''; autosize(); setStatus('pronto'); render_(); pollNow(); $('input').focus();
 }
-const STATES = { busy: 'trabalhando…', attention: 'esperando você', error: 'erro', unread: 'terminou' };
-const stateOf = a => a.asks ? 'attention' : a.busy ? 'busy' : a.state !== 'idle' ? a.state : a.unread ? 'unread' : '';
+const STATES = { busy: 'trabalhando…', attention: 'esperando você', error: 'erro', unread: 'terminou', outside: 'no terminal ou celular' };
+const stateOf = a => a.outside ? 'outside' : a.asks ? 'attention' : a.busy ? 'busy' : a.state !== 'idle' ? a.state : a.unread ? 'unread' : '';
 const visible = () => { const g = groups(); return [...g.keys()].flatMap(k => g.get(k)); };
 function groups() {
   const g = new Map(); for (const a of AG) if (!a.archived) { if (!g.has(a.group)) g.set(a.group, []); g.get(a.group).push(a); }
@@ -853,7 +855,8 @@ function render_() {
   document.querySelector('#who b').textContent = a ? a.icon + ' ' + a.name : 'Central de Agentes';
   document.querySelector('#who small').textContent = a ? '\u200e' + a.cwd : '';
   drawModel(a);
-  for (const id of ['editAgent', 'reset', 'input', 'mic', 'send', 'stop', 'attach', 'btw']) $(id).disabled = !a;
+  $('away').hidden = !a?.outside; $('phone').hidden = a?.outside === undefined;
+  for (const id of ['editAgent', 'phone', 'reset', 'input', 'mic', 'send', 'stop', 'attach', 'btw']) $(id).disabled = !a;
   if (sig === shown || renaming) return; shown = sig;
   const box = $('agents'), top = box.scrollTop, focus = document.activeElement?.dataset?.id; box.textContent = '';
   const section = (key, title, list, group) => {
@@ -903,6 +906,7 @@ async function poll() {
       if (next) { cur = ''; select(next.id); return; }
       if (cur || first) { cur = ''; first = false; clearLog('Nenhum agente ainda. Clique em "＋ Nova conversa" para criar o primeiro.'); }
     } else {
+      if (!first && d.events.some(e => e.type === 'reload')) { since = 0; first = true; stopAudio(); clearLog('Carregando…'); return pollNow(); }      // voltou do celular
       CHAT_BUSY = busy;
       if (first && log.querySelector('#empty')) clearLog('Escreva abaixo ou clique no microfone para falar.');
       for (const ev of d.events) handle(ev, !first);
@@ -1017,6 +1021,13 @@ $('input').addEventListener('input', autosize);
 $('stop').onclick = () => { stopAudio(); act('/stop', { id: cur }); };
 $('mute').onclick = stopAudio;
 $('model').onchange = e => { act('/agent/patch', { id: cur, model: e.target.value }); modelSig = ''; $('input').focus(); };
+$('phone').onclick = async () => {
+  const id = cur, a = curAgent(); if (!a) return;
+  if (a.outside) return setStatus('já está aberta no terminal');
+  if (!confirm('Abrir esta conversa no terminal, com acesso pelo celular?\n\nNo celular: app do Claude, aba Code, conversa "' + a.name + '".\nSe o terminal perguntar se você confia na pasta, responda lá.\n\nDeixe o computador ligado e o terminal aberto.')) return;
+  try { await call('/phone', { id }); setStatus('abrindo o terminal…'); setTimeout(() => { if ($('status').textContent === 'abrindo o terminal…') setStatus('pronto'); }, 8000); } catch (e) { addNote(e.message, 'err'); }
+};
+$('back').onclick = () => { if (confirm('Fechar a sessão do terminal e continuar aqui? Se o agente estiver no meio de uma resposta lá, ela é interrompida.')) act('/phone/back', { id: cur }); };
 $('reset').onclick = () => { if (confirm('Começar uma conversa nova com este agente? A atual continua guardada e pode ser retomada em ⚙ Agente.')) act('/reset', { id: cur }); };
 document.addEventListener('keydown', e => {      // Alt+1..9 troca de agente
   if (e.altKey && /^Digit[1-9]$/.test(e.code) && !$('dlg').open) { const a = visible()[+e.code.slice(5) - 1]; if (a) { e.preventDefault(); select(a.id); } }

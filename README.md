@@ -103,6 +103,16 @@ Para só desligar e ligar de novo, use **🎨 Ajustes → Geral → Reiniciar**.
 Ao abrir de novo, os agentes e as conversas
 continuam lá. Perdem-se a resposta em andamento, a fila e os pedidos de aprovação abertos.
 
+### Continuar no celular
+1. Com o agente parado, clique em **📱 Celular**. Um terminal abre com a mesma conversa. Se ele perguntar se você confia na
+   pasta, responda lá.
+2. No celular, abra o app do Claude, na aba **Code**, e escolha a conversa com o nome do agente.
+3. Ao voltar, clique em **Trazer de volta**. O terminal fecha, e as mensagens novas aparecem na Central.
+
+Deixe o computador ligado, sem suspender, e o terminal aberto. Enquanto isso, a Central não envia mensagens nessa
+conversa, e o agente não fala com os outros. É preciso entrar no Claude Code com uma conta Pro, Max, Team ou Enterprise
+(chave de API não serve). Em contas Team e Enterprise, o administrador precisa liberar o Remote Control.
+
 ## Permissões
 ![Cartão em que o agente pede para executar um comando, com os botões Permitir, Permitir sempre e Negar](imagens/aprovacao.png)
 

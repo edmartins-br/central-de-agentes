@@ -11,13 +11,13 @@ Seguranca: escuta so em 127.0.0.1; valida o cabecalho Host (anti DNS rebinding);
 exige o token da pagina + Origin do proprio servidor. Em disco ficam so os cadastros dos agentes; as mensagens
 sao lidas das conversas que o proprio Claude Code ja guarda em ~/.claude/projects.
 """
-import base64, functools, glob, hashlib, hmac, io, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, urllib.request, uuid
+import base64, functools, glob, hashlib, hmac, io, json, os, re, secrets, shlex, shutil, signal, subprocess, sys, threading, time, urllib.request, uuid
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 RELEASES = "https://github.com/edmartins-br/central-de-agentes/releases"
 HOST, PORT = "127.0.0.1", int(os.environ.get("CENTRAL_PORT", "8771"))
 ROOT = Path(__file__).resolve().parent
@@ -161,7 +161,7 @@ def rt(aid):
         if aid not in RT:                         # asks: pedidos em aberto; btw: perguntas paralelas em andamento
             RT[aid] = {"events": [], "proc": None, "busy": False, "stopped": False, "loaded": False, "partial": "",
                        "queue": [], "asks": {}, "denied": set(), "btw": {}, "wlock": threading.Lock(),
-                       "turn": None, "secret": secrets.token_urlsafe(24)}
+                       "turn": None, "outside": 0, "secret": secrets.token_urlsafe(24)}
         return RT[aid]
 
 
@@ -466,16 +466,113 @@ def alive(pid):
 
 
 def open_sessions():
-    """Conversas abertas agora em algum terminal ou aplicativo."""
-    out = set()
+    """Conversas abertas agora em algum terminal ou aplicativo: {conversa: processo}."""
+    out = {}
     for f in glob.glob(str(CLAUDE_DIR / "sessions" / "*.json")):
         try:
             d = json.loads(Path(f).read_text(encoding="utf-8"))
             if alive(int(d["pid"])):
-                out.add(d["sessionId"])
+                out[d["sessionId"]] = int(d["pid"])
         except Exception:                         # noqa: BLE001
             continue
     return out
+
+
+# ---------------------------------------------------------------- continuar no celular
+# O acesso remoto do Claude Code so existe no terminal: a conversa do agente e aberta la, com --remote-control.
+def open_terminal(aid, cmd, cwd):
+    """Abre uma janela de terminal com o comando. Devolve False se nao houver terminal."""
+    env = {k: v for k, v in child_env().items() if k not in ("VOZ_CHAT", "CENTRAL_PONTE")}
+    if WINDOWS:
+        subprocess.Popen(cmd, cwd=cwd, env=env, creationflags=0x10)      # CREATE_NEW_CONSOLE
+        return True
+    script = DATA / f"celular-{aid}.sh"
+    script.write_text(f"""#!/bin/bash
+export PATH={shlex.quote(env["PATH"])}
+cd {shlex.quote(cwd)} || exit 1
+{shlex.join(cmd)}
+c=$?
+[ $c = 0 ] || [ $c -gt 128 ] || read -rp "O Claude terminou com erro. Aperte Enter para fechar."
+""", encoding="utf-8")
+    script.chmod(0o700)
+    run = ["bash", str(script)]
+    if os.environ.get("CENTRAL_TERMINAL"):
+        options = [shlex.split(os.environ["CENTRAL_TERMINAL"])]
+    elif WSL:
+        options = [["/mnt/c/Windows/System32/cmd.exe", "/c", "start", "wsl.exe", "-d", os.environ.get("WSL_DISTRO_NAME", "Ubuntu"), "-e"]]
+    else:
+        options = [["gnome-terminal", "--"], ["konsole", "-e"], ["xfce4-terminal", "-x"], ["x-terminal-emulator", "-e"], ["xterm", "-e"]]
+    for o in options:
+        if shutil.which(o[0]):
+            subprocess.Popen(o + run, cwd=DATA, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            return True
+    return False
+
+
+def to_phone(d):
+    """Abre a conversa do agente no terminal, com o acesso remoto ligado."""
+    with LOCK:
+        a = agent(d["id"])
+        if rt(a["id"])["busy"]:
+            raise ApiError(409, "O agente está trabalhando. Espere terminar ou clique em Parar.")
+        if not a.get("session") or a.get("fork"):
+            raise ApiError(409, "Mande ao menos uma mensagem ao agente antes de levar a conversa para o celular.")
+        if a["session"] in open_sessions():
+            raise ApiError(409, "Esta conversa já está aberta no terminal.")
+        if not os.path.isdir(a["cwd"]):
+            raise ApiError(400, "A pasta deste agente não existe mais. Corrija em ⚙ Agente.")
+        name = a["name"].lstrip("-") or "Agente"
+        cmd = [CLAUDE, "--resume", a["session"], "--permission-mode", a["mode"]] + (["--model", a["model"]] if a["model"] else []) + ["--remote-control", name]
+        cwd, aid = a["cwd"], a["id"]
+    if not open_terminal(aid, cmd, cwd):
+        raise ApiError(500, f"Não encontrei um programa de terminal. Abra um e rode: cd {shlex.quote(cwd)} && {shlex.join(cmd)}")
+    return {}
+
+
+def from_phone(d):
+    """Fecha a sessao do terminal, para a conversa voltar a Central."""
+    a = agent(d["id"])
+    pid = open_sessions().get(a.get("session"))
+    if pid and not rt(a["id"])["busy"]:
+        if WINDOWS:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True, **NEW_GROUP)
+        else:
+            os.kill(pid, signal.SIGTERM)
+    return {}
+
+
+def history_size(a):
+    try:
+        return session_file(a["cwd"], a["session"]).stat().st_size
+    except OSError:
+        return 0
+
+
+def watch_outside():
+    """Nota quando a conversa de um agente e aberta fora daqui e, na volta, recarrega o historico."""
+    before = {}                                   # agente -> ultimo tamanho do historico visto aqui
+    while True:
+        time.sleep(2)
+        try:
+            live = open_sessions()
+            with LOCK:
+                for a in AGENTS:
+                    r = rt(a["id"])
+                    if r["busy"] or r["btw"] or not a.get("session"):
+                        continue
+                    pid = live.get(a["session"], 0)
+                    if not pid:
+                        size = history_size(a)
+                        if r["outside"] and size != before.get(a["id"]):
+                            r["events"].clear()
+                            r["loaded"] = False
+                            add_event(a["id"], "reload")
+                            ensure_history(a)
+                        before[a["id"]] = size
+                    r["outside"] = pid
+        except Exception as e:                    # noqa: BLE001
+            print(f"Falha ao verificar conversas abertas: {e}", flush=True)
 
 
 def session_title(path):
@@ -696,7 +793,7 @@ def poll(d):
             r = rt(aid)
             out.update(events=[e for e in r["events"] if e["id"] > since], last=SEQ[0], partial=r["partial"].lstrip(),
                        queue=[{"key": m["key"], "text": m["text"], "files": m["files"], "peer": m.get("peer")} for m in r["queue"]])
-        out["agents"] = [dict(x, used=x.get("used", ""), used_for=x.get("used_for", ""), busy=rt(x["id"])["busy"], asks=len(rt(x["id"])["asks"])) for x in AGENTS]
+        out["agents"] = [dict(x, used=x.get("used", ""), used_for=x.get("used_for", ""), busy=rt(x["id"])["busy"], asks=len(rt(x["id"])["asks"]), outside=bool(rt(x["id"])["outside"])) for x in AGENTS]
         return out
 
 
@@ -1097,7 +1194,7 @@ def start_chat(d):
         if not os.path.isdir(a["cwd"]):
             raise ApiError(400, "A pasta deste agente não existe mais. Corrija em ⚙ Agente.")
         if a.get("session") and not a.get("fork") and a["session"] in open_sessions():
-            raise ApiError(409, "Esta conversa está aberta no terminal. Feche lá, ou use uma cópia em ⚙ Agente.")
+            raise ApiError(409, "Esta conversa está aberta no terminal ou no celular. Clique em Trazer de volta, ou use uma cópia em ⚙ Agente.")
         ensure_history(a)
         r["queue"].append(msg)                    # se havia fila pausada, ela sai na ordem
         begin(a, r, r["queue"].pop(0))
@@ -1471,7 +1568,7 @@ def preload():
 
 # ---------------------------------------------------------------- http
 ROUTES = {"/poll": poll, "/chat": start_chat, "/stop": stop_chat, "/answer": answer, "/btw": start_btw,
-          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/update/check": manual_check, "/reset": reset_agent, "/agent/save": save_agent,
+          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/update/check": manual_check, "/reset": reset_agent, "/phone": to_phone, "/phone/back": from_phone, "/agent/save": save_agent,
           "/agent/patch": patch_agent, "/agent/order": order_agents, "/agent/delete": delete_agent,
           "/folders": lambda d: {"folders": known_folders(), "home": str(HOME)},
           "/browse": lambda d: browse(d.get("path"))}
@@ -1580,6 +1677,7 @@ def main():
     PID_FILE.write_text(str(os.getpid()))
     threading.Thread(target=preload, daemon=True).start()
     threading.Thread(target=watch_updates, daemon=True).start()
+    threading.Thread(target=watch_outside, daemon=True).start()
 
     def quit_(*_):
         threading.Thread(target=srv.shutdown, daemon=True).start()
