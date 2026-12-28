@@ -11,10 +11,10 @@ trabalha na própria pasta, com a própria conversa, e eles podem conversar entr
 
 *Os agentes e dados das imagens são fictícios.*
 
-🆕 **[Versão mais recente](https://github.com/edmartins-br/central-de-agentes/releases/latest)** · [O que mudou](NOVIDADES.md)
+📖 **[Guia de uso](GUIA.md)** · 🆕 **[Versão mais recente](https://github.com/edmartins-br/central-de-agentes/releases/latest)** · [O que mudou](NOVIDADES.md)
 
 **Conteúdo:** [O que faz](#o-que-faz) · [Instalar](#instalar) · [Primeiro agente](#criar-o-primeiro-agente) ·
-[Usar](#usar-no-dia-a-dia) · [Permissões](#permissões) · [Segurança](#segurança-e-privacidade) ·
+[Guia de uso](GUIA.md) · [Segurança](#segurança-e-privacidade) ·
 [Problemas comuns](#problemas-comuns) · [Atualizar e remover](#atualizar-e-remover)
 
 ## O que faz
@@ -48,85 +48,17 @@ plano), de cerca de 2 GB livres e de internet para baixar os modelos de voz (cer
 2. Dê um **nome** e, se quiser, um **grupo** (por exemplo, o nome do projeto).
 3. Escolha a **pasta** onde o agente vai trabalhar. Se ela tiver um arquivo `CLAUDE.md`, ele segue essas instruções.
 4. Comece uma **conversa nova** ou continue uma que já existe naquela pasta.
-5. Escolha a [**permissão**](#permissões) e clique em **Salvar**.
+5. Escolha a [**permissão**](GUIA.md#permissões) e clique em **Salvar**.
 
 Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 
 > **Dica:** é o `CLAUDE.md` que torna um agente especialista. Escreva nele quem o agente é, o que deve fazer e quais
 > regras seguir. Exemplo: "Você cuida do marketing da padaria. Escreva em tom informal e nunca prometa descontos."
 
-## Usar no dia a dia
-
-| Para | Faça |
-|---|---|
-| Falar | **Ctrl+Espaço** ou 🎤. A mensagem é enviada quando você para de falar |
-| Conversar sem as mãos | Marque **Conversa contínua**: o microfone reabre depois de cada resposta |
-| Conversar em inglês | Escolha uma voz em inglês em **🎨 Ajustes → Voz** ou, para um agente só, em **⚙ Agente**. A Central passa a ouvir em inglês, e o agente responde no idioma em que você escrever |
-| Calar a voz | **Parar áudio**, ou desmarque **Falar respostas** |
-| Trocar de agente | Clique nele, use **Alt+1** a **Alt+9** ou diga "falar com o jurídico da padaria" |
-| Renomear um agente | Dois cliques no nome |
-| Reordenar ou mudar de grupo | Arraste o agente na lateral |
-| Anexar arquivos | 📎, arraste para a janela ou cole uma imagem (até 30 MB cada) |
-| Enviar com o agente ocupado | Envie normalmente: a mensagem entra na fila |
-| Interromper | **Parar**. A fila fica pausada até o próximo envio |
-| Perguntar sem interromper | `/btw qual arquivo você está alterando?` |
-| Começar do zero | **Recomeçar**. A conversa anterior fica guardada em **⚙ Agente** |
-| Ver as telas que o agente cria ou verifica | Ligue **🎨 Ajustes → Geral → Mostrar imagens**. Gasta mais tokens |
-| Ampliar uma imagem | Clique nela |
-| Ouvir de novo ou copiar | **Ouvir** e **Copiar resposta**, em cada resposta. Tabelas têm **Copiar tabela**, para colar em planilhas |
-| Ver ou trocar o modelo do Claude (Opus, Sonnet, Haiku...) | Lista ao lado do microfone, na barra de baixo. Vale só para aquele agente, a partir da próxima resposta; a conversa continua |
-| Mudar ícone, cor, voz ou pasta de um agente | **⚙ Agente** |
-| Tirar um agente da lista | **⚙ Agente → Arquivar** (dá para desfazer) ou **Excluir**. A pasta e a conversa não são apagadas |
-
-**Em 🎨 Ajustes** você escolhe:
-- **Voz:** voz padrão (português ou inglês), velocidade, idioma da sua fala, pronúncia dos termos em inglês e como avisar
-  quando outro agente termina.
-- **Aparência:** 7 temas prontos, tamanho da letra, cores, efeitos e imagem de fundo.
-- **Geral:** imagens na conversa, busca e aviso de versão nova, e reiniciar a Central.
-
-**Na lateral:** círculo girando, trabalhando; ponto azul, terminou; ponto laranja, esperando você; ponto vermelho, erro.
-
-### Agentes conversando entre si
-Peça com suas palavras: *"pergunte ao Desenvolvedor quais dados o site guarda"*. O outro agente recebe a mensagem,
-trabalha com a permissão dele, e a resposta volta sozinha para a conversa. Ele também pode consultar um terceiro agente.
-
-Para evitar conversas sem fim, há um limite de 8 trocas seguidas sem você e de 5 mensagens por resposta. Agentes de
-outro grupo só devem ser procurados se você pedir; isso é uma instrução ao agente, não um bloqueio.
-
-### Fechar e desligar
-Fechar a janela **não** interrompe os agentes. Para desligar tudo:
-- **Windows:** no menu Iniciar, abra **Desligar Central de Agentes**.
-- **Linux:** botão direito no ícone, no menu de programas, e **Desligar o servidor**.
-
-Para só desligar e ligar de novo, use **🎨 Ajustes → Geral → Reiniciar**.
-
-Ao abrir de novo, os agentes e as conversas
-continuam lá. Perdem-se a resposta em andamento, a fila e os pedidos de aprovação abertos.
-
-### Continuar no celular
-1. Com o agente parado, clique em **📱 Celular**. Um terminal abre com a mesma conversa. Se ele perguntar se você confia na
-   pasta, responda lá.
-2. No celular, abra o app do Claude, na aba **Code**, e escolha a conversa com o nome do agente.
-3. Ao voltar, clique em **Trazer de volta**. O terminal fecha, e as mensagens novas aparecem na Central.
-
-Deixe o computador ligado, sem suspender, e o terminal aberto. Enquanto isso, a Central não envia mensagens nessa
-conversa, e o agente não fala com os outros. É preciso entrar no Claude Code com uma conta Pro, Max, Team ou Enterprise
-(chave de API não serve). Em contas Team e Enterprise, o administrador precisa liberar o Remote Control.
-
-## Permissões
-![Cartão em que o agente pede para executar um comando, com os botões Permitir, Permitir sempre e Negar](imagens/aprovacao.png)
-
-Cada agente tem a sua, em **⚙ Agente → Permissão**:
-
-| Modo | O que o agente faz |
-|---|---|
-| **Automático** (padrão) | Trabalha sozinho e pergunta o que julgar arriscado |
-| **Edita arquivos** | Altera arquivos sozinho e pergunta antes da maioria dos comandos |
-| **Restrito** | Pergunta antes de editar ou executar |
-| **Planejamento** | Só lê e propõe um plano |
-
-No Automático, quem julga o que é arriscado é o próprio agente. Para trabalhos delicados, prefira o **Restrito**.
-"Permitir sempre" grava a regra em `.claude/settings.local.json`, na pasta do agente.
+## Guia de uso
+O **[Guia de uso](GUIA.md)** explica tudo passo a passo: conversar por texto e voz, organizar os agentes, permissões,
+modelo do Claude, continuar no celular e mais. Dentro do programa, ele abre em **❓ Ajuda**, junto com as novidades de cada
+versão.
 
 ## Segurança e privacidade
 - Os agentes leem e alteram arquivos e executam comandos **no seu computador**. Use pastas que você aceite que eles
@@ -151,7 +83,7 @@ No Windows, `~` é a sua pasta de usuário, como `C:\Users\SeuNome`. Na versão 
 | Problema | Solução |
 |---|---|
 | O microfone não funciona | Abra `http://localhost:8771` no Chrome, clique no ícone ao lado do endereço, libere o microfone e reabra a Central |
-| "Esta conversa está aberta no terminal" | Feche-a no terminal ou marque **Continuar em uma cópia** em **⚙ Agente** |
+| "Esta conversa está aberta no terminal" | Clique em **Trazer de volta** ou marque **Continuar em uma cópia** em **⚙ Agente** |
 | O agente não responde ou pede login | Rode `claude` no terminal e confira o login |
 | Usa uma versão antiga do Claude Code | Rode `claude update`. A Central escolhe a versão mais nova que encontrar |
 

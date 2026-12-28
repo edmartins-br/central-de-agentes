@@ -105,6 +105,11 @@ def hear(text, voice, lang):
 
 
 assert call("/update/check")["current"] == server.VERSION
+got = call("/docs")
+assert "## Primeiros passos" in got["guide"] and f"## {server.VERSION}\n" in got["news"] and got["latest"] is None
+server.VERSION, server.LATEST["version"] = "1.3.0", "1.4.0"
+got = server.docs({"latest": True})["latest"]
+wait("mostra o que mudou na versão nova", lambda: "## 1.4.0\n" in got["news"] and got["download"].startswith(real + "/download/v1.4.0/"))
 heard = hear("Bom dia, a instalação funcionou.", "pf_dora", "pt")
 wait("voz e escuta", lambda: "funcionou" in heard)
 heard = hear("Good morning, please check the weather in the city.", "af_heart", "en")

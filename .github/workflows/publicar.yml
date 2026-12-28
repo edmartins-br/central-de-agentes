@@ -14,7 +14,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          comum="server.py index.html icone.png icone.ico imagens README.md NOVIDADES.md LICENSE"
+          comum="server.py index.html icone.png icone.ico imagens README.md GUIA.md NOVIDADES.md LICENSE"
           zipar() { nome=$1; shift; git archive --format=zip --prefix=central-de-agentes/ -o "central-de-agentes-$nome.zip" HEAD $comum "$@"; }
           zipar linux linux
           zipar windows windows

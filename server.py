@@ -252,7 +252,8 @@ def set_settings(d):
 
 
 # ---------------------------------------------------------------- aviso de versao nova
-LATEST, CHECK_NOW = {"version": ""}, threading.Event()
+LATEST, CHECK_NOW = {"version": "", "notes": ("", "")}, threading.Event()      # notes: (versao, texto)
+RAW = "https://raw.githubusercontent.com/edmartins-br/central-de-agentes"
 
 
 def newer(a, b):
@@ -278,6 +279,34 @@ def manual_check(d):
         raise ApiError(502, "Não consegui consultar o GitHub. Confira a internet e tente de novo.")
     v = LATEST["version"]
     return {"current": VERSION, "version": v, "new": newer(v, VERSION), "url": f"{RELEASES}/tag/v{v}"}
+
+
+def latest_notes(v):
+    """NOVIDADES.md da versao nova, direto do GitHub. Vazio se nao der para baixar."""
+    if LATEST["notes"][0] != v:
+        try:
+            req = urllib.request.Request(f"{RAW}/v{v}/NOVIDADES.md", headers={"User-Agent": "central-de-agentes"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                LATEST["notes"] = (v, r.read(200_000).decode("utf-8", "replace"))
+        except (OSError, ValueError):
+            return ""
+    return LATEST["notes"][1]
+
+
+def docs(d):
+    """Janela de ajuda: o guia, as novidades desta versao e, com latest, as da versao nova."""
+    def read(name):
+        try:
+            return (ROOT / name).read_text(encoding="utf-8")
+        except OSError:
+            return ""
+    out, v = {"version": VERSION, "guide": read("GUIA.md"), "news": read("NOVIDADES.md"), "latest": None}, LATEST["version"]
+    if d.get("latest") and v and newer(v, VERSION):
+        system = "windows" if WINDOWS else "windows-wsl" if WSL else "linux"
+        out["latest"] = {"version": v, "news": latest_notes(v), "url": f"{RELEASES}/tag/v{v}",
+                         "download": f"{RELEASES}/download/v{v}/central-de-agentes-{system}.zip",
+                         "how": f"https://github.com/edmartins-br/central-de-agentes/blob/main/{system}/README.md#atualizar"}
+    return out
 
 
 def watch_updates():
@@ -787,7 +816,7 @@ def poll(d):
     with LOCK:
         a = next((x for x in AGENTS if x["id"] == aid), None)
         out = {"events": [], "last": SEQ[0], "partial": "", "queue": [], "agents": [],
-               "settings": dict(SETTINGS), "version": VERSION, "update": update_info()}
+               "settings": dict(SETTINGS), "version": VERSION, "update": update_info(), "docs": True}
         if a:
             ensure_history(a)
             r = rt(aid)
@@ -1568,7 +1597,7 @@ def preload():
 
 # ---------------------------------------------------------------- http
 ROUTES = {"/poll": poll, "/chat": start_chat, "/stop": stop_chat, "/answer": answer, "/btw": start_btw,
-          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/update/check": manual_check, "/reset": reset_agent, "/phone": to_phone, "/phone/back": from_phone, "/agent/save": save_agent,
+          "/unqueue": unqueue, "/settings": set_settings, "/restart": restart, "/update/check": manual_check, "/docs": docs, "/reset": reset_agent, "/phone": to_phone, "/phone/back": from_phone, "/agent/save": save_agent,
           "/agent/patch": patch_agent, "/agent/order": order_agents, "/agent/delete": delete_agent,
           "/folders": lambda d: {"folders": known_folders(), "home": str(HOME)},
           "/browse": lambda d: browse(d.get("path"))}

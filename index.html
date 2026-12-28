@@ -240,6 +240,18 @@
   #dlg .list button:hover { background:rgba(var(--acc-rgb),.14); box-shadow:none; }
   #dlg .list button.on { background:rgba(var(--acc-rgb),.24); } #dlg .list small { color:var(--muted); display:block; }
   #dlg .foot { position:sticky; bottom:0; display:flex; gap:8px; padding:12px 20px; background:var(--bg); border-top:1px solid var(--line); }
+  #help { width:min(780px,94vw); height:min(760px,90vh); padding:0; border:1px solid var(--acc); border-radius:8px; background:var(--bg); color:var(--fg); }
+  #help[open] { display:flex; flex-direction:column; } #help::backdrop { background:rgba(0,0,0,.6); }
+  #help .bar { display:flex; align-items:center; gap:22px; padding:0 14px 0 24px; border-bottom:1px solid var(--line); }
+  #help .bar button { border:0; border-bottom:2px solid transparent; border-radius:0; background:none; box-shadow:none; padding:15px 0 13px; font-size:14px; color:var(--muted); }
+  #help .bar button:hover { color:var(--fg); } #help .bar [aria-selected=true] { color:var(--fg); border-color:var(--acc); }
+  #help .bar .x { margin-left:auto; padding:10px; font-size:15px; }
+  #help .body { flex:1; overflow-y:auto; padding:18px 24px 28px; font-size:15px; line-height:1.55; }
+  #help .md h2 { margin:1.7em 0 .5em; padding-top:.9em; border-top:1px solid var(--line); color:var(--acc); font-size:1.15em; scroll-margin-top:-8px; }
+  #help .md > h2:first-child { margin-top:0; padding-top:0; border:0; } #help .md li { margin-bottom:.35em; }
+  #help .idx { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:22px; } #help .idx button { padding:5px 10px; font-size:12.5px; text-transform:none; letter-spacing:0; font-weight:500; }
+  #help .new { margin-bottom:24px; padding:14px 16px; border:1px solid var(--acc2); border-radius:8px; } #help .new > b { color:var(--acc2); }
+  #help .new p { margin:.4em 0 0; font-size:13.5px; color:var(--muted); } #help .new a { color:var(--acc2); }
   #dlgErr { color:var(--err); font-size:13px; } #dlgErr:empty { display:none; }
   #modeWarn { color:var(--acc2); }
   /* ===== pedidos, pergunta paralela, fila e anexos ===== */
@@ -287,6 +299,7 @@
   <button id="phone" title="Abre esta conversa no terminal, com acesso pelo app do Claude no celular">📱 Celular</button>
   <button id="reset" title="Este agente começa uma conversa do zero">Recomeçar</button>
   <button id="themeBtn" title="Voz, avisos, cores e imagem de fundo">🎨 Ajustes</button>
+  <button id="helpBtn" title="Guia de uso e novidades" hidden>❓ Ajuda</button>
 </header>
 <div id="chat"><div class="wrap" id="log"></div></div>
 <form id="form">
@@ -327,6 +340,10 @@
   </div>
   <div class="foot"><button id="d_del">Excluir</button><button id="d_arch">Arquivar</button><span style="flex:1"></span>
     <button id="d_cancel">Cancelar</button><button class="main" id="d_save">Salvar</button></div>
+</dialog>
+<dialog id="help" aria-label="Ajuda">
+  <div class="bar"><div role="tablist" aria-label="Ajuda" style="display:flex;gap:22px"><button role="tab" id="helpGuide" aria-controls="helpBody">Guia de uso</button><button role="tab" id="helpNews" aria-controls="helpBody">Novidades</button></div><button class="x" id="helpClose" title="Fechar (Esc)" aria-label="Fechar">✕</button></div>
+  <div class="body" id="helpBody" role="tabpanel" tabindex="0"></div>
 </dialog>
 <dialog id="zoom" aria-label="Imagem ampliada"><img alt=""></dialog>
 
@@ -380,6 +397,7 @@
     <h3>Atualizações</h3>
     <label class="opt"><span><b>Avisar sobre versão nova</b><small>Consulta o GitHub; nada das conversas é enviado</small></span><input type="checkbox" class="switch" id="updates" disabled></label>
     <div class="opt"><span><b>Versão <span id="version"></span></b><small><span id="checkResult" role="status"></span></small></span><button id="checkUpdate">Procurar</button></div>
+    <div class="opt"><span><b>O que mudou</b><small>Novidades de cada versão</small></span><button id="seeNews">Ver</button></div>
     <h3>Servidor</h3>
     <div class="opt"><span><b>Reiniciar a Central</b><small>Mantém agentes e conversas</small></span><button id="restart">Reiniciar</button></div>
     <footer>Criado por Eduardo Machado Martins
@@ -811,7 +829,56 @@ function drawUpdate(d) {
   $('updates').disabled = d.settings?.updates === undefined; $('updates').checked = !!d.settings?.updates; $('version').textContent = d.version || '';
   $('english').disabled = d.settings?.english === undefined; $('english').checked = !!d.settings?.english;
   $('update').hidden = !u || store.get('noUpdate', '') === u.version;
-  if (u && a.href !== u.url) { a.href = u.url; a.title = 'Ver o que mudou e baixar'; a.textContent = '🆕 '; a.append(el('span', '', 'Versão ' + u.version + ' disponível')); $('update').dataset.v = u.version; }
+  if (u && a.href !== u.url) { a.href = u.url; a.title = 'Ver o que mudou e baixar'; a.onclick = e => { if (hasDocs) { e.preventDefault(); openHelp('news', { latest: true }); } }; a.textContent = '🆕 '; a.append(el('span', '', 'Versão ' + u.version + ' disponível')); $('update').dataset.v = u.version; }
+}
+// ===================== ajuda: guia e novidades =====================
+let hasDocs = false, newsShown = false;
+const newerV = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+const newsSince = (md, v) => (md || '').split(/^(?=## )/m).filter(s => { const m = /^## (\d+\.\d+\.\d+)\s*$/m.exec(s); return m && s.startsWith('## ') && (!v || newerV(m[1], v)); }).join('').replace(/^## (?=\d)/gm, '## Versão ');
+// since: mostra só o que veio depois dessa versão; latest: consulta também a versão nova no GitHub; note: aviso no alto
+async function openHelp(tab, { latest = false, since = '', note = '' } = {}) {
+  const box = $('helpBody'), d = $('help'), md = text => { const m = el('div', 'md'); m.innerHTML = render(text); return m; };
+  for (const [id, t] of [['helpGuide', 'guide'], ['helpNews', 'news']]) $(id).setAttribute('aria-selected', t === tab);
+  if (!d.open) { d.showModal(); box.textContent = 'Carregando…'; }
+  const my = openHelp.n = (openHelp.n || 0) + 1; let r;
+  try { r = await call('/docs', { latest }); } catch (e) { if (my === openHelp.n) box.textContent = 'Não consegui abrir. ' + e.message; return false; }
+  if (my !== openHelp.n) return true;
+  box.textContent = ''; box.scrollTop = 0;
+  if (tab === 'guide') {
+    const m = md(r.guide.replace(/^!\[.*$/gm, '').replace(/^# [\s\S]*?(?=^## )/m, '')), idx = el('div', 'idx');
+    for (const h of m.querySelectorAll('h2')) { const b = el('button', '', h.textContent); b.onclick = () => h.scrollIntoView({ behavior: 'smooth' }); idx.append(b); }
+    box.append(idx, m);
+  } else {
+    if (r.latest) {
+      const n = el('div', 'new'), p = el('p'), link = (text, href) => { const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+      p.append(link('Baixar', r.latest.download), ' · ', link('Como atualizar', r.latest.how), ' · ', link('Ver no GitHub', r.latest.url));
+      n.append(el('b', '', `🆕 Versão ${r.latest.version} disponível`), el('p', '', `Você usa a ${r.version}. Seus agentes e conversas são mantidos.`), p);
+      const what = newsSince(r.latest.news, r.version);
+      box.append(n, md(what || 'Não consegui carregar o que mudou. Veja em **Ver no GitHub**, acima.'));
+    } else {
+      if (note) { const n = el('div', 'new'); n.append(el('b', '', note)); box.append(n); }
+      box.append(md(newsSince(r.news, since) || 'Nada por aqui ainda.'));
+    }
+    if (r.latest || since) { const b = el('button', '', 'Ver todas as versões'); b.onclick = () => openHelp('news'); box.append(b); }
+  }
+  return true;
+}
+$('helpBtn').onclick = $('helpGuide').onclick = () => openHelp('guide');
+$('helpNews').onclick = () => openHelp('news', { latest: !$('update').hidden });
+$('helpClose').onclick = () => $('help').close();
+$('help').onclick = e => { if (e.target === $('help')) $('help').close(); };
+// primeira abertura depois de atualizar: mostra uma vez o que mudou
+async function newsAfterUpdate(d) {
+  hasDocs = !!d.docs; $('helpBtn').hidden = !hasDocs;
+  if (!hasDocs || newsShown || document.querySelector('dialog[open]') || mic.on) return;
+  newsShown = true;
+  const seen = store.get('seenVersion', '');
+  if (seen === d.version) return;
+  if (d.agents.length && (!seen || newerV(d.version, seen))) {
+    const [x, y, z] = d.version.split('.').map(Number), prev = z ? `${x}.${y}.${z - 1}` : y ? `${x}.${y - 1}.9999` : `${x - 1}.9999.9999`;      // sem registro: só a versão atual
+    if (!await openHelp('news', { since: seen || prev, note: `✓ Central atualizada para a versão ${d.version}` })) return;
+  }
+  store.set('seenVersion', d.version);
 }
 $('update').lastChild.onclick = () => { store.set('noUpdate', $('update').dataset.v); $('update').hidden = true; };
 $('english').onchange = e => act('/settings', { english: e.target.checked });
@@ -898,13 +965,13 @@ async function poll() {
     const d = await r.json(); if (me !== loop) return;
     if (!d.queue) { setStatus('Central atualizada: reinicie em 🎨 Ajustes'); return; }   // página nova, servidor antigo
     AG = d.agents; $('images').disabled = !d.settings; $('images').checked = !!d.settings?.images; document.body.classList.toggle('noimg', !d.settings?.images);
-    drawUpdate(d);
+    drawUpdate(d); newsAfterUpdate(d);
     if ($('status').textContent.match(/^(conect|servidor)/)) setStatus('pronto');
     const a = curAgent(), busy = !!a?.busy;
     if (!a) {
       const next = visible()[0];
       if (next) { cur = ''; select(next.id); return; }
-      if (cur || first) { cur = ''; first = false; clearLog('Nenhum agente ainda. Clique em "＋ Nova conversa" para criar o primeiro.'); }
+      if (cur || first) { cur = ''; first = false; clearLog('Nenhum agente ainda. Clique em "＋ Nova conversa" para criar o primeiro. Para aprender a usar, abra "❓ Ajuda".'); }
     } else {
       if (!first && d.events.some(e => e.type === 'reload')) { since = 0; first = true; stopAudio(); clearLog('Carregando…'); return pollNow(); }      // voltou do celular
       CHAT_BUSY = busy;
@@ -1266,11 +1333,13 @@ $('th_file').onchange = e => {
   img.onerror = () => { URL.revokeObjectURL(url); addNote('Não consegui abrir essa imagem.', 'err'); };
   img.src = url;
 };
+$('seeNews').onclick = () => openHelp('news');
 $('checkUpdate').onclick = async e => {
   const out = $('checkResult'), b = e.currentTarget; b.disabled = true; out.textContent = 'Procurando…';
   try {
     const d = await call('/update/check'); out.textContent = d.new ? '🆕 ' : '✓ Você já tem a mais nova';
-    if (d.new) { const a = el('a', '', `Baixar a versão ${d.version}`); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--acc2)'; out.append(a); store.set('noUpdate', ''); }
+    if (d.new) { const a = el('a', '', `Versão ${d.version}: ver o que mudou e baixar`); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--acc2)'; out.append(a); store.set('noUpdate', '');
+      a.onclick = e => { if (hasDocs) { e.preventDefault(); openHelp('news', { latest: true }); } }; if (hasDocs) openHelp('news', { latest: true }); }
   } catch (x) { out.textContent = x.message; }
   b.disabled = false;
 };
