@@ -138,22 +138,51 @@
                linear-gradient(90deg, rgba(var(--acc-rgb),var(--grid-a)) 1px, transparent 1px) 0 0/44px 44px; }
   #chat, header, form { position:relative; z-index:2; }
   #themeBtn { padding:7px 10px; }
-  #themePanel { position:fixed; top:0; right:0; bottom:0; width:330px; max-width:92vw; z-index:80; overflow-y:auto;
-    background:rgba(var(--bg-rgb),.96); backdrop-filter:blur(10px); border-left:1px solid var(--acc); box-shadow:-10px 0 40px rgba(0,0,0,.5);
-    padding:14px 16px 24px; transform:translateX(105%); transition:transform .22s ease; font-size:13px; }
-  #themePanel.open { transform:none; }
-  #themePanel h2 { margin:0 0 2px; font-size:13px; letter-spacing:.28em; text-transform:uppercase; color:var(--acc); }
-  #themePanel .sub { color:var(--muted); font-size:11px; margin-bottom:10px; }
-  #themePanel .sec { margin:14px 0 6px; padding-top:8px; border-top:1px solid var(--line); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--acc2); }
-  #themePanel .ctl { display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:center; margin:7px 0; }
-  #themePanel .ctl > span { color:var(--fg); }
-  #themePanel .ctl input[type=range] { grid-column:1 / -1; width:100%; max-width:none; }
-  #themePanel .ctl output { color:var(--muted); font-family:ui-monospace,Consolas,monospace; font-size:11px; }
-  #themePanel input[type=color] { width:46px; height:26px; padding:0; border:1px solid var(--line); border-radius:4px; background:none; cursor:pointer; }
-  #themePanel .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-  #themePanel select { width:100%; max-width:none; }
-  #themePanel .x { position:absolute; top:10px; right:12px; padding:2px 9px; font-size:14px; }
-  #themePanel .thumb { height:70px; border:1px dashed var(--line); border-radius:6px; background-size:cover; background-position:center; margin:6px 0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; }
+  #themePanel { position:fixed; top:0; right:0; bottom:0; width:392px; max-width:94vw; z-index:80; overflow-y:auto; padding:0 24px 28px; font-size:14px;
+    background:color-mix(in srgb, var(--bg) 94%, var(--acc)); border-left:1px solid var(--line); box-shadow:-24px 0 60px rgba(0,0,0,.45);
+    transform:translateX(105%); visibility:hidden; transition:transform .22s ease, visibility 0s .22s; }
+  #themePanel.open { transform:none; visibility:visible; transition:transform .22s ease; }
+  #themePanel .top { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; margin:0 -24px; padding:18px 24px 10px; background:inherit; }
+  #themePanel h2 { margin:0; font-size:19px; font-weight:600; color:var(--fg); }
+  #themePanel h3 { margin:26px 0 4px; font-size:12.5px; font-weight:600; color:var(--acc); }
+  #themePanel p, #themePanel footer { margin:10px 0 0; font-size:12px; color:var(--muted); }
+  #themePanel button { text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; padding:7px 14px; border-radius:8px; box-shadow:none; color:var(--fg); }
+  #themePanel .x { border:0; background:none; font-size:15px; padding:6px 10px; margin-right:-10px; color:var(--muted); }
+  #themePanel .tabs { position:sticky; top:55px; z-index:2; display:flex; margin:0 -24px; padding:0 24px; gap:22px; background:color-mix(in srgb, var(--bg) 94%, var(--acc)); border-bottom:1px solid var(--line); }
+  #themePanel .tabs button { border:0; border-bottom:2px solid transparent; border-radius:0; background:none; padding:9px 0; font-size:14px; color:var(--muted); }
+  #themePanel .tabs button:hover { color:var(--fg); }
+  #themePanel .tabs button[aria-selected=true] { color:var(--fg); border-color:var(--acc); }
+  #themePanel section[hidden] { display:none; }
+  #themePanel .opt { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:52px; padding:8px 0; box-sizing:border-box; }
+  #themePanel label { cursor:pointer; }
+  #themePanel .opt > span { min-width:0; flex:1; } #themePanel .opt b { font-weight:500; } #themePanel .opt small { display:block; margin-top:2px; font-size:12px; line-height:1.4; color:var(--muted); }
+  #themePanel .opt small:empty { display:none; } #themePanel .opt a { color:var(--acc2); }
+  #themePanel .opt > button { flex:none; }
+  #themePanel select { flex:none; width:172px; max-width:none; padding:8px 10px; font-size:13px; border-radius:8px; text-overflow:ellipsis; }
+  #themePanel .switch { appearance:none; flex:none; width:38px; height:22px; margin:0; border-radius:11px; background:color-mix(in srgb, var(--fg) 24%, transparent); position:relative; cursor:pointer; transition:background .15s; }
+  #themePanel .switch::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.4); transition:transform .15s; }
+  #themePanel .switch:checked { background:var(--acc); } #themePanel .switch:checked::after { transform:translateX(16px); }
+  #themePanel .switch:disabled { opacity:.4; cursor:default; }
+  #themePanel :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  #themePanel .sl { display:grid; grid-template-columns:1fr auto; gap:6px 10px; padding:10px 0; font-weight:500; }
+  #themePanel .sl input { grid-column:1 / -1; width:100%; max-width:none; margin:0; height:16px; }
+  #themePanel .sl output { color:var(--muted); font-size:12.5px; font-weight:400; font-variant-numeric:tabular-nums; }
+  #themePanel .themes { display:grid; grid-template-columns:repeat(4,1fr); gap:10px 8px; margin:10px 0 8px; }
+  #themePanel .themes button { border:0; background:none; padding:0; font-size:12px; color:var(--muted); }
+  #themePanel .themes i { display:flex; align-items:center; justify-content:center; gap:5px; height:44px; margin-bottom:5px; border-radius:9px; border:1px solid var(--line); }
+  #themePanel .themes i::before, #themePanel .themes i::after { content:""; width:12px; height:12px; border-radius:50%; background:var(--a); } #themePanel .themes i::after { background:var(--b); }
+  #themePanel .themes button[aria-pressed=true] { color:var(--fg); } #themePanel .themes button[aria-pressed=true] i { outline:2px solid var(--acc); outline-offset:2px; }
+  #themePanel details { border-top:1px solid var(--line); } #themePanel details:first-of-type { margin-top:12px; } #themePanel details:last-of-type { border-bottom:1px solid var(--line); }
+  #themePanel summary { display:flex; justify-content:space-between; padding:14px 0; font-weight:500; cursor:pointer; list-style:none; }
+  #themePanel summary::-webkit-details-marker { display:none; } #themePanel summary::after { content:"›"; color:var(--muted); font-size:18px; line-height:1; transition:transform .15s; }
+  #themePanel details[open] summary::after { transform:rotate(90deg); } #themePanel details[open] { padding-bottom:14px; }
+  #themePanel .colors { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } #themePanel .colors label { display:grid; justify-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  #themePanel input[type=color] { width:40px; height:40px; padding:0; border:1px solid var(--line); border-radius:50%; background:none; cursor:pointer; overflow:hidden; }
+  #themePanel input[type=color]::-webkit-color-swatch-wrapper { padding:0; } #themePanel input[type=color]::-webkit-color-swatch { border:0; }
+  #themePanel .btns { display:flex; gap:8px; margin:10px 0 4px; }
+  #themePanel .quiet { display:block; margin:18px 0 0; padding:4px 0; border:0; background:none; color:var(--muted); } #themePanel .quiet:hover { color:var(--fg); }
+  #themePanel footer { margin-top:30px; padding-top:16px; border-top:1px solid var(--line); } #themePanel .author { margin-top:10px; }
+  #themePanel .thumb { height:96px; border:1px solid var(--line); border-radius:9px; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; }
 
   /* ===== lateral de agentes ===== */
   #app { flex:1; min-height:0; display:flex; position:relative; z-index:2; }
@@ -190,8 +219,6 @@
   #who b, #who small { max-width:100%; }
   #main #status { margin-left:0; min-width:120px; }
   button:disabled { opacity:.4; pointer-events:none; }
-  #themePanel .voz label { display:flex; gap:8px; align-items:center; margin:8px 0; }
-  #themePanel .voz select { width:auto; flex:1; min-width:0; }
   .notice, .err { white-space:pre-wrap; }
   .author { display:flex; flex-wrap:wrap; gap:8px 18px; } .author a { display:inline-flex; align-items:center; gap:6px; color:var(--acc); text-decoration:none; }
   .author a:hover { text-decoration:underline; } .author svg { width:17px; height:17px; fill:currentColor; }
@@ -230,7 +257,6 @@
   .thumb-btn img { display:block; max-width:min(560px,100%); max-height:340px; } .bubble .thumb-btn { margin-top:8px; } .bubble .thumb-btn img { max-height:200px; }
   #zoom { padding:0; border:1px solid var(--acc); border-radius:8px; background:var(--bg); max-width:96vw; max-height:96vh; overflow:auto; } #zoom::backdrop { background:rgba(0,0,0,.8); }
   #zoom img { display:block; max-width:95vw; max-height:94vh; cursor:zoom-out; } #zoom.full img { max-width:none; max-height:none; }
-  .hint { font-size:12px; color:var(--muted); margin:-2px 0 8px 24px; line-height:1.45; }
   .file { font-size:13px; color:var(--muted); margin-top:4px; overflow-wrap:anywhere; }
   #tray { max-width:1000px; margin:0 auto; } #queue, #files { display:flex; flex-wrap:wrap; gap:6px; } #queue:not(:empty), #files:not(:empty) { margin-bottom:8px; }
   .chip { display:inline-flex; align-items:center; gap:6px; max-width:100%; font-size:12.5px; border:1px solid var(--line); border-radius:12px; padding:2px 4px 2px 10px; background:rgba(var(--acc-rgb),.08); overflow-wrap:anywhere; }
@@ -302,60 +328,65 @@
 </dialog>
 <dialog id="zoom" aria-label="Imagem ampliada"><img alt=""></dialog>
 
-<aside id="themePanel" aria-label="Personalizar aparência">
-  <button class="x" id="themeClose" title="Fechar (Esc)">✕</button>
-  <h2>Ajustes</h2><div class="sub">As mudanças valem na hora e ficam salvas neste navegador.</div>
-  <div class="sec">Voz</div>
-  <div class="voz">
-    <label>Voz padrão <select id="voice"></select></label>
-    <div class="hint">Com uma voz em inglês, a Central também passa a ouvir em inglês, e o agente responde no idioma em que você escrever ou falar. Dá para escolher uma voz só para um agente em ⚙ Agente.</div>
-    <label>Idioma da sua fala <select id="speech"><option value="">igual ao da voz</option><option value="pt">português</option><option value="en">inglês</option></select></label>
-    <label>Velocidade <input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="1"> <span id="rv">1.0x</span></label>
-    <label title="Desmarcado: o texto vai para a caixa e você revisa."><input type="checkbox" id="autosend" checked> Enviar ao parar de falar</label>
-    <label title="Desmarcado: a voz lê só a resposta final."><input type="checkbox" id="early" checked> Falar enquanto o agente escreve</label>
-    <label title="Desmarcado: tudo é lido com pronúncia de português."><input type="checkbox" id="english" disabled> Ler termos em inglês com pronúncia inglesa</label>
-    <label>Quando outro agente termina <select id="alertMode"><option value="voz">avisar por voz</option><option value="som">tocar um som</option><option value="mudo">só na lateral</option></select></label>
+<aside id="themePanel" aria-label="Ajustes">
+  <div class="top"><h2>Ajustes</h2><button class="x" id="themeClose" title="Fechar (Esc)" aria-label="Fechar">✕</button></div>
+  <div class="tabs" role="tablist" aria-label="Seções dos ajustes">
+    <button role="tab" id="tab_voz" aria-controls="p_voz">Voz</button><button role="tab" id="tab_tema" aria-controls="p_tema">Aparência</button><button role="tab" id="tab_geral" aria-controls="p_geral">Geral</button>
   </div>
-  <div class="sec">Imagens</div>
-  <div class="voz">
-    <label><input type="checkbox" id="images" disabled> Mostrar imagens na conversa</label>
-    <div class="hint">Os agentes mostram prints das telas que criam ou verificam. <b>Gasta mais tokens:</b> cada imagem que o agente abre conta no limite do seu plano. Desligado, as imagens somem da conversa e os agentes deixam de ser orientados a tirar prints. Vale para todos os agentes, a partir da próxima mensagem.</div>
-  </div>
-  <div class="sec">Predefinição</div>
-  <select id="th_preset"></select>
-  <div class="sec">Cores</div>
-  <label class="ctl"><span>Destaque</span><input type="color" id="th_acc"></label>
-  <label class="ctl"><span>Secundária</span><input type="color" id="th_acc2"></label>
-  <label class="ctl"><span>Fundo</span><input type="color" id="th_bg"></label>
-  <label class="ctl"><span>Texto</span><input type="color" id="th_fg"></label>
-  <div class="sec">Ajustes</div>
-  <label class="ctl"><span>Contraste</span><output id="o_contrast"></output><input type="range" id="th_contrast" min="0" max="100"></label>
-  <label class="ctl"><span>Opacidade dos painéis</span><output id="o_panel"></output><input type="range" id="th_panel" min="15" max="100"></label>
-  <label class="ctl"><span>Brilho (glow)</span><output id="o_glow"></output><input type="range" id="th_glow" min="0" max="100"></label>
-  <label class="ctl"><span>Grade de fundo</span><output id="o_grid"></output><input type="range" id="th_grid" min="0" max="100"></label>
-  <label class="ctl"><span>Tamanho da letra</span><output id="o_fs"></output><input type="range" id="th_fs" min="13" max="22"></label>
-  <label class="ctl"><span>Linhas de varredura</span><input type="checkbox" id="th_scan"></label>
-  <div class="sec">Imagem de fundo</div>
-  <div class="thumb" id="th_thumb">sem imagem</div>
-  <div class="row"><button id="th_pick">Escolher imagem…</button><button id="th_clear">Remover</button></div>
-  <input type="file" id="th_file" accept="image/*" hidden>
-  <label class="ctl"><span>Visibilidade da imagem</span><output id="o_imgop"></output><input type="range" id="th_imgop" min="5" max="100"></label>
-  <label class="ctl"><span>Desfoque</span><output id="o_blur"></output><input type="range" id="th_blur" min="0" max="20"></label>
-  <div class="sub">A imagem fica só no seu computador (não é enviada a ninguém).</div>
-  <div class="row"><button id="th_reset">Restaurar padrão</button></div>
-  <div class="sec">Servidor</div>
-  <div class="voz"><label><input type="checkbox" id="updates" disabled> Avisar quando houver versão nova</label>
-    <div class="hint">A Central consulta a página do projeto no GitHub ao ligar e a cada 6 horas. Nada das suas conversas é enviado.</div></div>
-  <div class="row"><button id="checkUpdate">Procurar atualizações</button></div>
-  <div class="sub" id="checkResult" role="status"></div>
-  <div class="row"><button id="restart">Reiniciar a Central</button></div>
-  <div class="sub">Use depois de atualizar ou se algo travar. Leva alguns segundos; agentes e conversas são mantidos.</div>
-  <div class="sec">Sobre</div>
-  <div class="sub">Central de Agentes <span id="version"></span> · criado por Eduardo Machado Martins</div>
+
+  <section id="p_voz" role="tabpanel" aria-labelledby="tab_voz">
+    <h3>Fala</h3>
+    <label class="opt"><span><b>Voz padrão</b><small>Pode ser diferente em cada agente</small></span><select id="voice"></select></label>
+    <label class="sl"><span>Velocidade</span><output id="rv">1.0x</output><input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="1"></label>
+    <label class="opt"><span><b>Falar enquanto escreve</b><small>Desligado, lê só a resposta final</small></span><input type="checkbox" class="switch" id="early" checked></label>
+    <label class="opt"><span><b>Termos em inglês</b><small>Lidos com pronúncia inglesa</small></span><input type="checkbox" class="switch" id="english" disabled></label>
+    <h3>Microfone</h3>
+    <label class="opt"><span><b>Idioma da sua fala</b></span><select id="speech"><option value="">Igual ao da voz</option><option value="pt">Português</option><option value="en">Inglês</option></select></label>
+    <label class="opt"><span><b>Enviar ao parar de falar</b><small>Desligado, você revisa antes</small></span><input type="checkbox" class="switch" id="autosend" checked></label>
+    <h3>Avisos</h3>
+    <label class="opt"><span><b>Quando outro agente termina</b></span><select id="alertMode"><option value="voz">Avisar por voz</option><option value="som">Tocar um som</option><option value="mudo">Só na lateral</option></select></label>
+  </section>
+
+  <section id="p_tema" role="tabpanel" aria-labelledby="tab_tema">
+    <h3>Tema</h3>
+    <div class="themes" id="th_presets"></div>
+    <label class="sl"><span>Tamanho da letra</span><output id="o_fs"></output><input type="range" id="th_fs" min="13" max="22"></label>
+    <details><summary>Cores</summary>
+    <div class="colors"><label><input type="color" id="th_acc">Destaque</label><label><input type="color" id="th_acc2">Secundária</label><label><input type="color" id="th_bg">Fundo</label><label><input type="color" id="th_fg">Texto</label></div>
+    </details>
+    <details><summary>Efeitos</summary>
+    <label class="sl"><span>Contraste</span><output id="o_contrast"></output><input type="range" id="th_contrast" min="0" max="100"></label>
+    <label class="sl"><span>Opacidade dos painéis</span><output id="o_panel"></output><input type="range" id="th_panel" min="15" max="100"></label>
+    <label class="sl"><span>Brilho</span><output id="o_glow"></output><input type="range" id="th_glow" min="0" max="100"></label>
+    <label class="sl"><span>Grade de fundo</span><output id="o_grid"></output><input type="range" id="th_grid" min="0" max="100"></label>
+    <label class="opt"><span><b>Linhas de varredura</b></span><input type="checkbox" class="switch" id="th_scan"></label>
+    </details>
+    <details><summary>Imagem de fundo</summary>
+    <div class="thumb" id="th_thumb">sem imagem</div>
+    <div class="btns"><button id="th_pick">Escolher…</button><button id="th_clear">Remover</button></div>
+    <input type="file" id="th_file" accept="image/*" hidden>
+    <label class="sl"><span>Visibilidade</span><output id="o_imgop"></output><input type="range" id="th_imgop" min="5" max="100"></label>
+    <label class="sl"><span>Desfoque</span><output id="o_blur"></output><input type="range" id="th_blur" min="0" max="20"></label>
+    <p>A imagem fica só no seu computador.</p>
+    </details>
+    <button class="quiet" id="th_reset">Restaurar aparência padrão</button>
+  </section>
+
+  <section id="p_geral" role="tabpanel" aria-labelledby="tab_geral">
+    <h3>Conversa</h3>
+    <label class="opt"><span><b>Mostrar imagens</b><small>Prints feitos pelos agentes. Gasta mais tokens</small></span><input type="checkbox" class="switch" id="images" disabled></label>
+    <h3>Atualizações</h3>
+    <label class="opt"><span><b>Avisar sobre versão nova</b><small>Consulta o GitHub; nada das conversas é enviado</small></span><input type="checkbox" class="switch" id="updates" disabled></label>
+    <div class="opt"><span><b>Versão <span id="version"></span></b><small><span id="checkResult" role="status"></span></small></span><button id="checkUpdate">Procurar</button></div>
+    <h3>Servidor</h3>
+    <div class="opt"><span><b>Reiniciar a Central</b><small>Mantém agentes e conversas</small></span><button id="restart">Reiniciar</button></div>
+    <footer>Criado por Eduardo Machado Martins
   <div class="author">
     <a href="https://github.com/edmartins-br" target="_blank" rel="noopener noreferrer" aria-label="GitHub: edmartins-br"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>edmartins-br</a>
     <a href="https://www.linkedin.com/in/eduardommartins" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn: eduardommartins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>eduardommartins</a>
   </div>
+    </footer>
+  </section>
 </aside>
 
 <script>
@@ -1140,13 +1171,13 @@ $('alertMode').value = store.get('alert', 'voz'); $('alertMode').onchange = e =>
 $('auto').checked = store.get('auto', '1') === '1'; $('auto').onchange = e => store.set('auto', e.target.checked ? '1' : '0');
 // ===================== tema (cores, contraste, imagem de fundo) =====================
 const PRESETS = {
-  jarvis:   { name:'J.A.R.V.I.S. (ciano)',   acc:'#19d3ff', acc2:'#ffb347', bg:'#020912', fg:'#d9f6ff', contrast:50, panel:78, glow:56, grid:30, scan:true },
-  stark:    { name:'Stark (âmbar)',          acc:'#ffb347', acc2:'#ff5a36', bg:'#0d0603', fg:'#ffeed6', contrast:55, panel:78, glow:60, grid:30, scan:true },
-  terminal: { name:'Terminal (verde)',       acc:'#39ff88', acc2:'#d4ff3a', bg:'#020b05', fg:'#d6ffe5', contrast:55, panel:80, glow:60, grid:35, scan:true },
-  neon:     { name:'Neon (violeta)',         acc:'#b66bff', acc2:'#ff4fd8', bg:'#08030f', fg:'#efe0ff', contrast:50, panel:78, glow:65, grid:30, scan:true },
-  grafite:  { name:'Grafite (discreto)',     acc:'#8fb4ff', acc2:'#e0b36a', bg:'#16181d', fg:'#e8eaf0', contrast:50, panel:90, glow:10, grid:0,  scan:false },
+  jarvis:   { name:'Jarvis',   acc:'#19d3ff', acc2:'#ffb347', bg:'#020912', fg:'#d9f6ff', contrast:50, panel:78, glow:56, grid:30, scan:true },
+  stark:    { name:'Stark',          acc:'#ffb347', acc2:'#ff5a36', bg:'#0d0603', fg:'#ffeed6', contrast:55, panel:78, glow:60, grid:30, scan:true },
+  terminal: { name:'Terminal',       acc:'#39ff88', acc2:'#d4ff3a', bg:'#020b05', fg:'#d6ffe5', contrast:55, panel:80, glow:60, grid:35, scan:true },
+  neon:     { name:'Neon',         acc:'#b66bff', acc2:'#ff4fd8', bg:'#08030f', fg:'#efe0ff', contrast:50, panel:78, glow:65, grid:30, scan:true },
+  grafite:  { name:'Grafite',     acc:'#8fb4ff', acc2:'#e0b36a', bg:'#16181d', fg:'#e8eaf0', contrast:50, panel:90, glow:10, grid:0,  scan:false },
   claro:    { name:'Claro',                  acc:'#0a7fb0', acc2:'#c46a00', bg:'#eef3f7', fg:'#0b1f2b', contrast:55, panel:92, glow:8,  grid:15, scan:false },
-  alto:     { name:'Alto contraste',         acc:'#00e5ff', acc2:'#ffe600', bg:'#000000', fg:'#ffffff', contrast:90, panel:95, glow:30, grid:0,  scan:false },
+  alto:     { name:'Contraste',         acc:'#00e5ff', acc2:'#ffe600', bg:'#000000', fg:'#ffffff', contrast:90, panel:95, glow:30, grid:0,  scan:false },
 };
 const THEME_DEFAULT = { ...PRESETS.jarvis, preset:'jarvis', fs:16, imgop:50, blur:0 };
 let theme = (() => { try { return { ...THEME_DEFAULT, ...JSON.parse(store.get('theme', '{}')) }; } catch { return { ...THEME_DEFAULT }; } })();
@@ -1177,7 +1208,7 @@ function applyTheme() {
 function saveTheme() { store.set('theme', JSON.stringify(theme)); }
 function syncControls() {
   const t = theme;
-  $('th_preset').value = PRESETS[t.preset] ? t.preset : '';
+  for (const b of $('th_presets').children) b.setAttribute('aria-pressed', b.dataset.k === t.preset);
   for (const [id, key] of [['th_acc','acc'],['th_acc2','acc2'],['th_bg','bg'],['th_fg','fg']]) $(id).value = t[key];
   for (const [key, out, fmt] of [['contrast','o_contrast',v=>v],['panel','o_panel',v=>v+'%'],['glow','o_glow',v=>v],['grid','o_grid',v=>v],['fs','o_fs',v=>v+'px'],['imgop','o_imgop',v=>v+'%'],['blur','o_blur',v=>v+'px']]) {
     $('th_' + key).value = t[key]; $(out).textContent = fmt(t[key]);
@@ -1189,9 +1220,20 @@ function setTheme(patch, fromPreset) {
   if (!fromPreset && !('preset' in patch) && Object.keys(patch).some(k => !['fs','imgop','blur'].includes(k))) theme.preset = '';           // mexeu à mão: deixa de ser uma predefinição pura
   applyTheme(); syncControls(); saveTheme();
 }
-for (const [k, v] of Object.entries(PRESETS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.name; $('th_preset').appendChild(o); }
-{ const o = document.createElement('option'); o.value = ''; o.textContent = 'Personalizado'; $('th_preset').appendChild(o); }
-$('th_preset').onchange = e => { const p = PRESETS[e.target.value]; if (p) { const { name, ...vals } = p; setTheme({ ...vals, preset: e.target.value }, true); } };
+for (const [k, { name, ...vals }] of Object.entries(PRESETS)) {
+  const b = el('button', '', name), i = el('i'); b.dataset.k = k; b.prepend(i);
+  i.style.cssText = `background:${vals.bg};--a:${vals.acc};--b:${vals.acc2}`; b.onclick = () => setTheme({ ...vals, preset: k }, true); $('th_presets').append(b);
+}
+const TABS = ['voz', 'tema', 'geral'];
+function showTab(t) {
+  if (!TABS.includes(t)) t = 'voz'; store.set('tab', t); $('themePanel').scrollTop = 0;
+  for (const x of TABS) { const on = x === t; $('p_' + x).hidden = !on; $('tab_' + x).setAttribute('aria-selected', on); $('tab_' + x).tabIndex = on ? 0 : -1; }
+}
+for (const t of TABS) {
+  $('tab_' + t).onclick = () => showTab(t);
+  $('tab_' + t).onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: 2 }[e.key]; if (d) { const n = TABS[(TABS.indexOf(t) + d) % 3]; showTab(n); $('tab_' + n).focus(); } };
+}
+showTab(store.get('tab', 'voz'));
 for (const [id, key] of [['th_acc','acc'],['th_acc2','acc2'],['th_bg','bg'],['th_fg','fg']]) $(id).oninput = e => setTheme({ [key]: e.target.value });
 for (const key of ['contrast','panel','glow','grid','fs','imgop','blur']) $('th_' + key).oninput = e => setTheme({ [key]: +e.target.value });
 $('th_scan').onchange = e => setTheme({ scan: e.target.checked });
@@ -1216,8 +1258,8 @@ $('th_file').onchange = e => {
 $('checkUpdate').onclick = async e => {
   const out = $('checkResult'), b = e.currentTarget; b.disabled = true; out.textContent = 'Procurando…';
   try {
-    const d = await call('/update/check'); out.textContent = d.new ? '🆕 ' : `✓ Você já tem a versão mais nova (${d.current}).`;
-    if (d.new) { const a = el('a', '', `Versão ${d.version} disponível: ver e baixar`); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--acc2)'; out.append(a); store.set('noUpdate', ''); }
+    const d = await call('/update/check'); out.textContent = d.new ? '🆕 ' : '✓ Você já tem a mais nova';
+    if (d.new) { const a = el('a', '', `Baixar a versão ${d.version}`); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = 'var(--acc2)'; out.append(a); store.set('noUpdate', ''); }
   } catch (x) { out.textContent = x.message; }
   b.disabled = false;
 };

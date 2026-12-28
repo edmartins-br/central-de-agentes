@@ -71,7 +71,7 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 | Interromper | **Parar**. A fila fica pausada até o próximo envio |
 | Perguntar sem interromper | `/btw qual arquivo você está alterando?` |
 | Começar do zero | **Recomeçar**. A conversa anterior fica guardada em **⚙ Agente** |
-| Ver as telas que o agente cria ou verifica | Ligue **🎨 Ajustes → Mostrar imagens na conversa**. Gasta mais tokens |
+| Ver as telas que o agente cria ou verifica | Ligue **🎨 Ajustes → Geral → Mostrar imagens**. Gasta mais tokens |
 | Ampliar uma imagem | Clique nela |
 | Ouvir de novo ou copiar | **Ouvir** e **Copiar resposta**, em cada resposta. Tabelas têm **Copiar tabela**, para colar em planilhas |
 | Ver ou trocar o modelo do Claude (Opus, Sonnet, Haiku...) | Lista ao lado do microfone, na barra de baixo. Vale só para aquele agente, a partir da próxima resposta; a conversa continua |
@@ -79,11 +79,10 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 | Tirar um agente da lista | **⚙ Agente → Arquivar** (dá para desfazer) ou **Excluir**. A pasta e a conversa não são apagadas |
 
 **Em 🎨 Ajustes** você escolhe:
-- **Voz:** voz padrão (português ou inglês), idioma da sua fala, velocidade, pronúncia dos termos em inglês, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
-- **Avisos:** voz, som ou nada quando outro agente termina.
-- **Imagens:** se os agentes mostram prints na conversa.
-- **Servidor:** aviso de versão nova, busca manual de atualizações e botão para reiniciar a Central.
-- **Aparência:** 7 temas prontos, cores, contraste, tamanho da letra e imagem de fundo.
+- **Voz:** voz padrão (português ou inglês), velocidade, idioma da sua fala, pronúncia dos termos em inglês e como avisar
+  quando outro agente termina.
+- **Aparência:** 7 temas prontos, tamanho da letra, cores, efeitos e imagem de fundo.
+- **Geral:** imagens na conversa, busca e aviso de versão nova, e reiniciar a Central.
 
 **Na lateral:** círculo girando, trabalhando; ponto azul, terminou; ponto laranja, esperando você; ponto vermelho, erro.
 
@@ -99,7 +98,7 @@ Fechar a janela **não** interrompe os agentes. Para desligar tudo:
 - **Windows:** no menu Iniciar, abra **Desligar Central de Agentes**.
 - **Linux:** botão direito no ícone, no menu de programas, e **Desligar o servidor**.
 
-Para só desligar e ligar de novo, use **🎨 Ajustes → Reiniciar a Central**.
+Para só desligar e ligar de novo, use **🎨 Ajustes → Geral → Reiniciar**.
 
 Ao abrir de novo, os agentes e as conversas
 continuam lá. Perdem-se a resposta em andamento, a fila e os pedidos de aprovação abertos.
@@ -125,7 +124,7 @@ No Automático, quem julga o que é arriscado é o próprio agente. Para trabalh
 - A voz e o reconhecimento de fala rodam no seu computador. As mensagens e o que os agentes leem são enviados à
   Anthropic pelo Claude Code, como no uso normal dele.
 - Para avisar de versões novas, a Central consulta a página do projeto no GitHub, sem enviar nada das conversas. Dá para
-  desligar em **🎨 Ajustes → Servidor**.
+  desligar em **🎨 Ajustes → Geral**.
 - A Central só atende no próprio computador (`127.0.0.1`). Não a exponha na internet.
 - Não envie senhas nas mensagens: elas ficam gravadas na conversa.
 
