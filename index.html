@@ -311,6 +311,7 @@
     <label>Velocidade <input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="1"> <span id="rv">1.0x</span></label>
     <label title="Desmarcado: o texto vai para a caixa e você revisa."><input type="checkbox" id="autosend" checked> Enviar ao parar de falar</label>
     <label title="Desmarcado: a voz lê só a resposta final."><input type="checkbox" id="early" checked> Falar enquanto o agente escreve</label>
+    <label title="Desmarcado: tudo é lido com pronúncia de português."><input type="checkbox" id="english" disabled> Ler termos em inglês com pronúncia inglesa</label>
     <label>Quando outro agente termina <select id="alertMode"><option value="voz">avisar por voz</option><option value="som">tocar um som</option><option value="mudo">só na lateral</option></select></label>
   </div>
   <div class="sec">Imagens</div>
@@ -767,10 +768,12 @@ const modelName = id => { const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d
 function drawUpdate(d) {
   const u = d.update, a = $('update').firstChild;
   $('updates').disabled = d.settings?.updates === undefined; $('updates').checked = !!d.settings?.updates; $('version').textContent = d.version || '';
+  $('english').disabled = d.settings?.english === undefined; $('english').checked = !!d.settings?.english;
   $('update').hidden = !u || store.get('noUpdate', '') === u.version;
   if (u && a.href !== u.url) { a.href = u.url; a.title = 'Ver o que mudou e baixar'; a.textContent = '🆕 '; a.append(el('span', '', 'Versão ' + u.version + ' disponível')); $('update').dataset.v = u.version; }
 }
 $('update').lastChild.onclick = () => { store.set('noUpdate', $('update').dataset.v); $('update').hidden = true; };
+$('english').onchange = e => act('/settings', { english: e.target.checked });
 $('updates').onchange = e => act('/settings', { updates: e.target.checked });
 let modelSig = '';
 function drawModel(a) {

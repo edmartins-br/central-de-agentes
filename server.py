@@ -11,13 +11,13 @@ Seguranca: escuta so em 127.0.0.1; valida o cabecalho Host (anti DNS rebinding);
 exige o token da pagina + Origin do proprio servidor. Em disco ficam so os cadastros dos agentes; as mensagens
 sao lidas das conversas que o proprio Claude Code ja guarda em ~/.claude/projects.
 """
-import base64, glob, hashlib, hmac, io, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, urllib.request, uuid
+import base64, functools, glob, hashlib, hmac, io, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, urllib.request, uuid
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 RELEASES = "https://github.com/edmartins-br/central-de-agentes/releases"
 HOST, PORT = "127.0.0.1", int(os.environ.get("CENTRAL_PORT", "8771"))
 ROOT = Path(__file__).resolve().parent
@@ -225,7 +225,7 @@ def tool_summary(block):
 
 
 # ---------------------------------------------------------------- ajustes e imagens
-SETTINGS = {"images": True, "updates": True}      # mostrar imagens na conversa; avisar quando sair versao nova
+SETTINGS = {"images": True, "updates": True, "english": True}      # mostrar imagens; avisar de versao nova; pronunciar ingles
 IMAGE_NAME = re.compile(r"[0-9a-f]{40}\.(png|jpg|gif|webp)")
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
@@ -1184,6 +1184,10 @@ def run_btw(aid, r, key, cmd, cwd, text):
 
 
 # ---------------------------------------------------------------- voz (Kokoro)
+try:
+    from wordfreq import zipf_frequency as zipf   # frequencia das palavras em cada idioma
+except ImportError:                               # instalacao antiga: reconhece so as palavras de ENGLISH
+    zipf = None
 _kokoro, _tts_lock, _cache = None, threading.Lock(), OrderedDict()
 
 
@@ -1195,14 +1199,201 @@ def get_kokoro():
     return _kokoro
 
 
+# Palavras em ingles no meio do portugues: a mesma voz le cada trecho com a pronuncia do idioma dele.
+# SHARED: existem nos dois idiomas e parecem inglesas pela frequencia; sozinhas, sao lidas em portugues.
+SHARED = frozenset("""
+abuse abuses aches acne acres adipose admire admires adore adores adverse afore africa agencies ages alam alamos
+albedo ales alter anise antagonize antique antiques apical apologize apologizes apostate apostates aptitude are
+area areas asada asia aspire aspires assam asses assumes atone autopsies babe babes balance balances bale bales
+barre basal bendigo beneficial binocular bisque boles brim broncos browsers bulldozer bulldozers byte cactus
+calcite calves canada candidate candidates candor canelo canonical cantonal cape capitalize capture captures
+cardinal cardiovascular caricature caricatures caries carolinas case casinos cassava casual catalogue catalogues
+categorize catering cause cave censure centre centres cerebrovascular chores cite cites clerical clinique coa
+coalesce coincides coles colonize colorado combine combines come comes compare compares compasses compete
+competes compile compiles complete completes compute computes concedes conceptual conceptualize concubine
+concubines condense condenses confesses configure confine confines congenial congressional conjure conjures
+conserve conspire consume consumes contender continues converge converges coo copies copyrights corneal coronal
+correlate correlates cote cowboys cranial crave craves creosote cries criminalize critique critiques crude cubes
+cure cures curriculum curse curses curve curves dance dances danes date dates decibel decides declare declares
+decline declines defenses deficit deficits defines deflector degrade degrades dendrites denote denotes dental
+deplore derive derives determine determines devolves devote devotes diagnose dialogue dialogues diatribe die
+dilate dimensional dine discipline disciplines disparate dispense dispenses disperse dispute disputes dissimilar
+dissolve dissolves dissuade distal distaste diverges divides divisional dome domes dope dosa dramatize drive
+dual duo eczema elude eludes embarrasses emerge emerges enclaves entrance entrances epilogue equalize
+equilateral erg erode erodes escapes esperance eternal evade evades evolve evolves examine examines excite
+excites exclusive excrete execute executes exile exiles expedia expire expires explodes explore explores
+expresses extracurricular extradite extreme extremes factual fades familiarize fantasies fate fatigue fatigues
+fender fermi ferrite fertilize fie fig figures finalize financial fine fines fite flexor floral florida fluorite
+folio for force forces formalize formula formulas frugal fumes galena galvanize gangrene gaze gendarmes general
+generalize giza globular glories glucose gondola granule granules grasses gratitude gravitas guise guises halos
+harmonize hindi histories homilies honor humanize ice ices ignore ignores ilham imagine imagines impedes impinge
+implores improves improvise impulse impulses incense incentive incentives inches incite incites incline inclines
+incremental indexes industrie ineptitude infinitesimal inflame influenza infringe infringes injuries inputs
+inquire inquires insoles inspire inspires interfere interferes intrigue intrigues invades invite invites iota
+ire irises is item jan justice justices kiwis koala koalas laces lamela lanham larval lasses lasso late latins
+leasing legalize lenticular levites lexical limes limo limousines ln luxe luxuries mace machetes madurai mafia
+magnate magnates magnetite magnitudes major malabar malaria mandate mandates mango marches margaritas
+marginalize marijuana marinara marine marines marital masque mate materialize mates mature matures maximal
+maximize maximizes media medial medicine medicines melodies mementos memorandum memorize menu mercurial messes
+microbial mimes mine mines miniature miniatures minimal minimize minimizes minute misses mobiles mobilize
+modernize modules moines moline monetize monologue monologues monopolize more mosque mosques mosses motes motive
+motives move moves multitude mutual nazi nazis negative negatives neural neuronal neutral neutralize neutrino
+nine nines nitrate nitrates nodal nodule nodules normalize note notes nov novel novice oblique observes of ogre
+ogres operas opie opines orbital ordinal ore ores organize organizes ornamental outputs oval overdoses overflows
+oxide oxides ozone palatal palme panes paradoxes parasite parasites parental parodies parole pascoe passive
+passwords pastes pause pauses pen penalize pence peninsular per performance periodical persevere personalize
+persuade persuades pickle pickles pie pies pile piles pinches planar plane plebiscite plotter plotters poise
+polio pontifical popularize pores pose poses positive positives possessor precedes predecessor prefixes prepare
+prepares preserve preserves presides presumes pretoria primates prime primes prior privatize procedural
+processes processional profane professes prologue prose prospector prove proverbial proves provisional pulses
+quadrilateral quadruple quantum quine quite radio radon ranges rape rapes rates ravine ravines realize realizes
+reaves rebates recapture recite recites recline reconfigure redefine redefines reexamine referenda referendum
+refine refute refutes regular relate relates relaxes remove removes reorganize replica replicas repulse repute
+requisite requisites reserve reserves resides resolves resumes retires retrace retrograde reuse revise revises
+revitalize revive revives revolve revolves rice rides rife rifle rimes ripe riposte roam robe robes rode rogue
+rogues role roles rondo rote rotor rude sacrificial safes sage sandia sane sarnia secretarial secretaries
+secrete sector seminal senatorial septal sequoia serene serial series similar sinusoidal snob socialize sockets
+soda sole soles solver solves somali somalis some sonatas sorta squash stand standards stands stocks stress
+stresses subclasses subliminal submerge subsidies substantive sue sues sugar suicide suicides suites sulfate
+sulfates superlative superlatives supernatural surges suture sutures tale tales tapes taxes tear tensor
+testicular thesaurus til time tines tinge tire tires tis to toes tonal tone tones top tore torso torture
+tortures tosses trace traces tranche transistor transitive transpire transpires trespasses tribute tributes
+trine trove tuna tundra unis unto urges urine use uses usual utilizes vague vaporize varies ventral verbatim
+verses versus vestal visas visualize vote votes zonal zoo zooms zuni
+""".split())
+# usadas tambem no Brasil, mas com pronuncia inglesa
+ENGLISH = frozenset("""
+api_key app apps auth back backend big blog blogs bot bots byte bytes cache caches chat chats checklist claude cloud cookie cookies data_center
+debug delete design designer desktop dev devs docker download downloads driver drivers email emails e-mail feedback feedbacks firewall
+firmware flutter font framework frameworks freelancer front frontend github gitlab google hacker hardware hashtag home host hosting html
+internet java javascript job jobs json kernel kubernetes laptop laravel layout layouts link links linkedin linux log login logins logout logs
+machine marketing mobile mock mocks mouse node notebook offline online open opus outlook output pixel pixels player plugin plugins podcast
+postgres python query react readme reset script scripts server servers setup shell site sites smartphone software softwares sonnet
+spam spoiler startup startups streaming tablet tag tags token tokens tweet typescript upload uploads user users web webhook webhooks
+website websites whatsapp wifi windows wordpress workspace youtube
+""".split())
+PORTUGUESE = frozenset("""
+internet status total animal hotel dr sr sra etc vs ok pdf pra pro pros pras vc vcs tb mg km kg cm mm ltda cpf cnpj cep pix real reais
+""".split())
+PHRASES = re.compile(r"\b(?:use cases?|real time|big data|data (?:center|lake|science|warehouse)s?|time zones?|time ?outs?|main branch|side effects?|home office)\b", re.I)
+LINKERS = frozenset("a an and are as at be but by do for from has have i if in into is it its me my no not of off on or our out so than that the "
+                    "then this to up use was we when will with you your".split())
+SPELL = {"login": "log in", "logins": "log ins", "logout": "log out", "github": "git hub", "readme": "read me", "wifi": "wye fye",
+         "youtube": "you tube", "linkedin": "linked in", "whatsapp": "whats app"}
+HYBRID = re.compile(r"([a-z]{3,}?)(ar|ei|ou|ado|ada|ados|adas|ando|amos|aram|ava|avam|aria|armos|arem)")      # commitar, deployei
+WORD = re.compile(r"[^\W\d_]+(?:['’][a-z]{1,2}\b)?")
+
+
+@functools.lru_cache(8192)
+def word_language(w):
+    """'en', 'pt' ou '' (existe nos dois idiomas, ou nao se sabe)."""
+    if w in PORTUGUESE or re.search("[à-öø-ÿ]", w):
+        return "pt"
+    if w in ENGLISH:
+        return "en"
+    if zipf is None:
+        return ""
+    en, pt = zipf(w, "en"), zipf(w, "pt")
+    if w in SHARED or len(w) < 3 and w not in ("of", "by", "my", "we"):
+        return ""
+    if en >= 2 and en - pt >= 0.5:
+        return "en"
+    return "pt" if pt > en else ""
+
+
+def hybrid(w):
+    """'commitar' -> ('commit', 'ar'): verbo ingles com terminacao portuguesa."""
+    m = HYBRID.fullmatch(w)
+    if m and zipf and zipf(w, "pt") < 1.5 and zipf(w, "en") < 1.5 and word_language(m[1]) == "en":
+        return m[1], m[2]
+    return None
+
+
+def english_spans(text):
+    """Trechos de text que devem ser lidos em ingles, como [(inicio, fim)]."""
+    sure = {i for m in PHRASES.finditer(text) for i in range(*m.span())}
+    words = []                                    # [inicio, fim, idioma, palavra]
+    for m in WORD.finditer(text):
+        w, a = m[0], m.start()
+        parts = [(0, len(w))]
+        if not zipf or max(zipf(w.lower(), "en"), zipf(w.lower(), "pt")) < 1:      # getUserName -> get User Name
+            parts = [p.span() for p in re.finditer(r"[A-Z]?[^\WA-Z]+|[A-Z]+(?![^\WA-Z])", w)] or parts
+        for x, y in parts:
+            p = w[x:y]
+            sigla = p.isupper() and len(p) < 5 and p.lower() not in ENGLISH
+            words.append([a + x, a + y, "en" if a + x in sure else "pt" if sigla else word_language(p.lower()), p.lower()])
+    near = lambda i, j: not re.search(r"[.!?;:\n]\s|[()\"“”]", text[words[i][1]:words[j][0]])     # mesma frase
+    i = 0
+    while i < len(words):                         # palavras ambiguas dentro de um trecho em ingles tambem sao inglesas
+        j = i
+        while j < len(words) and words[j][2] == "":
+            j += 1
+        if j > i:
+            left = i > 0 and words[i - 1][2] == "en" and near(i - 1, i)
+            right = j < len(words) and words[j][2] == "en" and near(j - 1, j)
+            before = sum(1 for w in words[max(0, i - 3):i] if w[2] == "en")
+            after = sum(1 for w in words[j:j + 3] if w[2] == "en")
+            gap = [w[3] for w in words[i:j]]
+            clear = not all(w in ("a", "as", "do", "me", "no", "e", "o") for w in gap) or before + after >= 5
+            known = all(w in LINKERS or w in SHARED for w in gap)
+            if known and clear and j - i <= 4 and (left and right or left and before == 3 or right and after == 3):
+                for w in words[i:j]:
+                    w[2] = "en"
+        i = max(j, i + 1)
+    spans = []
+    for k, (a, b, lang, _) in enumerate(words):
+        if lang != "en":
+            continue
+        if spans and k and words[k - 1][2] == "en" and re.fullmatch(r"[\s\-_/.,']*", text[spans[-1][1]:a]) and near(k - 1, k):
+            spans[-1] = (spans[-1][0], b)
+        else:
+            spans.append((a, b))
+    return spans
+
+
+HOLD = "zuzu"                                     # ocupa o lugar do ingles, para a frase em portugues manter a entonacao
+
+
+def to_phonemes(text, say):
+    """say(texto, idioma) devolve os sons. None: nao ha ingles, ou nao deu para encaixar."""
+    english, sounds, out, pos = english_spans(text), [], [], 0
+    spans = list(english)
+    for m in WORD.finditer(text):                 # verbos mistos
+        h = hybrid(m[0].lower())
+        if h and not any(a < m.end() and m.start() < b for a, b in english):
+            spans.append((*m.span(), h))
+    if not spans or HOLD in text.lower():
+        return None
+    for a, b, *h in sorted(spans):
+        if h:
+            sounds.append(say(h[0][0], "en-us").replace("ˈ", "") + say(h[0][1], "pt-br"))
+        else:
+            en = re.sub(r"[_/.]+", " ", text[a:b])
+            sounds.append(say(WORD.sub(lambda m: SPELL.get(m[0].lower(), m[0]), en), "en-us"))
+        gap = "" if not text[:a] or not text[a - 1].isalnum() else " "
+        out += [text[pos:a], gap, HOLD, " " if text[b:b + 1].isalnum() or text[b:b + 1] == "_" else ""]
+        pos = b
+    held = re.split("zuzˈ?u", say("".join(out) + text[pos:], "pt-br"))
+    if len(held) != len(sounds) + 1:
+        return None
+    return held[0] + "".join(s + h for s, h in zip(sounds, held[1:]))
+
+
 def synth(text, voice, speed):
-    key = hashlib.sha1(f"{voice}|{speed}|{text}".encode()).hexdigest()
+    english = SETTINGS["english"]
+    key = hashlib.sha1(f"{voice}|{speed}|{english}|{text}".encode()).hexdigest()
     with _tts_lock:
         if key in _cache:
             _cache.move_to_end(key)
             return _cache[key]
         import soundfile as sf
-        samples, sr = get_kokoro().create(text, voice=voice, speed=speed, lang="pt-br")
+        k = get_kokoro()
+        sounds = None
+        try:
+            sounds = to_phonemes(text, k.tokenizer.phonemize) if english else None
+        except Exception as e:                    # noqa: BLE001 - a pronuncia nunca pode calar a voz
+            print(f"Pronuncia em ingles falhou: {e}", flush=True)
+        samples, sr = k.create(sounds or text, voice=voice, speed=speed, lang="pt-br", is_phonemes=bool(sounds))
         buf = io.BytesIO()
         sf.write(buf, samples, sr, format="WAV", subtype="PCM_16")
         _cache[key] = buf.getvalue()

@@ -4,6 +4,9 @@ Para atualizar, siga o guia do seu sistema: [Windows](https://github.com/edmarti
 [Windows com WSL](https://github.com/edmartins-br/central-de-agentes/blob/main/windows-wsl/README.md#atualizar) ou
 [Linux](https://github.com/edmartins-br/central-de-agentes/blob/main/linux/README.md#atualizar). Seus agentes e conversas são mantidos.
 
+## 1.3.0
+- **Termos em inglês na voz:** a voz reconhece palavras em inglês no meio do português ("fiz o merge do branch") e lê cada uma com a pronúncia certa, sem trocar de voz. Dá para desligar em 🎨 Ajustes → Voz. Para funcionar por completo, rode o instalador de novo ao atualizar.
+
 ## 1.2.0
 - **Aviso de versão nova:** quando sair uma atualização, a Central mostra um aviso embaixo da lista de agentes, com o link para baixar. Dá para desligar em 🎨 Ajustes → Servidor.
 

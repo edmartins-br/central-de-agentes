@@ -24,7 +24,7 @@ jobs:
           printf '#!/bin/sh\nexec python3 "%s/testes/falso_claude.py" "$@"\n' "$PWD" > ~/bin/claude && chmod +x ~/bin/claude
           export CENTRAL_CLAUDE=~/bin/claude
           ./linux/abrir.sh --so-servidor
-          python3 -B testes/teste.py 8771 "$HOME/pasta ção"
+          "$HOME/.voz-local-venv/bin/python" -B testes/teste.py 8771 "$HOME/pasta ção"
           ./linux/encerrar.sh
 
   windows:

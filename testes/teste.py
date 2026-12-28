@@ -66,9 +66,17 @@ assert server.update_info() == {"version": "99.10.0", "url": real + "/tag/v99.10
 server.LATEST["version"] = server.VERSION
 assert server.update_info() is None
 call("/settings", updates=False)
-assert call("/poll")["settings"] == {"images": True, "updates": False}      # mudar um ajuste nao mexe no outro
+assert call("/poll")["settings"] == {"images": True, "updates": False, "english": True}      # mudar um ajuste nao mexe no outro
 call("/settings", updates=True)
+marked = lambda t: [t[a:b] for a, b in server.english_spans(t)]
+assert marked("Fiz o merge do branch e abri o pull request no GitHub.") == ["merge", "branch", "pull request", "GitHub"]
+assert marked("O time come a base de dados; use a ferramenta e compare os casos.") == []
+assert marked("The server is running in the main branch.") == ["The server is running in the main branch"]
+assert server.hybrid("commitar") == ("commit", "ar") and server.hybrid("trabalhar") is None
+print("ok   separa inglês de português")
 
+phon = lambda t, lang: f"<{lang}:{t}>".replace("zuzu", "zuzˈu")
+assert server.to_phonemes("Vou commitar o merge.", phon) == "<pt-br:Vou <en-us:commit><pt-br:ar> o <en-us:merge>.>"
 from server import alive                          # noqa: E402 - mesma verificacao usada pelo servidor
 call("/chat", id=dev, text="FILHO")
 pid = int(wait("programa aberto pelo agente", lambda: [e for e in events(dev, "assistant") if e["text"].startswith("filho")])[0]["text"].split()[1])

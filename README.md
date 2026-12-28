@@ -19,7 +19,8 @@ trabalha na própria pasta, com a própria conversa, e eles podem conversar entr
 
 ## O que faz
 - **Vários agentes ao mesmo tempo**, organizados em grupos, sem precisar de vários terminais.
-- **Voz nos dois sentidos, em português:** você fala, o agente responde em voz alta.
+- **Voz nos dois sentidos, em português:** você fala, o agente responde em voz alta. Termos em inglês no meio da frase saem
+  com pronúncia inglesa.
 - **Agentes que conversam entre si:** o Jurídico pode consultar o Desenvolvedor e usar a resposta.
 - **Aprovação na tela:** você permite ou nega o que o agente quer fazer.
 - **Imagens na conversa:** o agente mostra prints das telas que cria ou verifica (opcional, gasta mais tokens).
@@ -77,7 +78,7 @@ Depois é só escrever, ou apertar **Ctrl+Espaço** e falar.
 | Tirar um agente da lista | **⚙ Agente → Arquivar** (dá para desfazer) ou **Excluir**. A pasta e a conversa não são apagadas |
 
 **Em 🎨 Ajustes** você escolhe:
-- **Voz:** voz padrão, velocidade, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
+- **Voz:** voz padrão, velocidade, pronúncia dos termos em inglês, se a mensagem falada é enviada sozinha e se a leitura começa enquanto o agente escreve.
 - **Avisos:** voz, som ou nada quando outro agente termina.
 - **Imagens:** se os agentes mostram prints na conversa.
 - **Servidor:** aviso de versão nova e botão para reiniciar a Central.
